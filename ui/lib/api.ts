@@ -116,8 +116,7 @@ export function sessionRequest(): Promise<LoginPostRes> {
 export type MediaListParams = {
   page?: number;
   sort?: string;
-  isFavorite?: boolean;
-  seen?: boolean;
+  /** Min stars (1–5), or 0 for media with no score yet. */
   scoreMin?: number;
 };
 
@@ -131,20 +130,16 @@ export function buildMediaListQuery(params: MediaListParams): string {
   if (params.sort) {
     parts.push(`sort=${encodeSortValue(params.sort)}`);
   }
-  if (params.isFavorite === true) {
-    parts.push("isFavorite=true");
-  }
-  if (params.seen === true) {
-    parts.push("seen=true");
-  } else if (params.seen === false) {
-    parts.push("seen=false");
-  }
   if (
     params.scoreMin != null &&
-    Number.isFinite(params.scoreMin) &&
-    params.scoreMin > 0
+    Number.isFinite(params.scoreMin)
   ) {
-    parts.push(`score%3E%3D${Math.floor(params.scoreMin)}`);
+    const n = Math.floor(params.scoreMin);
+    if (n === 0) {
+      parts.push("score=0");
+    } else if (n >= 1 && n <= 5) {
+      parts.push(`score%3E%3D${n}`);
+    }
   }
   return parts.join("&");
 }

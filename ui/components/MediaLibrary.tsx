@@ -148,13 +148,15 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
     if ("sort" in patch && !patch.sort) {
       delete next.sort;
     }
-    if ("isFavorite" in patch && patch.isFavorite !== true) {
-      delete next.isFavorite;
-    }
-    if ("seen" in patch && patch.seen === undefined) {
-      delete next.seen;
-    }
-    if ("scoreMin" in patch && !(patch.scoreMin != null && patch.scoreMin > 0)) {
+    if (
+      "scoreMin" in patch &&
+      !(
+        patch.scoreMin != null &&
+        Number.isInteger(patch.scoreMin) &&
+        patch.scoreMin >= 0 &&
+        patch.scoreMin <= 5
+      )
+    ) {
       delete next.scoreMin;
     }
     const qs = mediaListParamsToSearchParams(next).toString();

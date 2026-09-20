@@ -13,6 +13,17 @@ const ALLOWED_SORTS: Set<string> = new Set(
   MEDIA_SORT_OPTIONS.map((o) => o.value).filter(Boolean),
 );
 
+function parseScoreMin(raw: string | null): number | undefined {
+  if (raw == null || raw === "") {
+    return undefined;
+  }
+  const n = Number(raw);
+  if (Number.isInteger(n) && n >= 0 && n <= 5) {
+    return n;
+  }
+  return undefined;
+}
+
 /** Parse library URL search params into list API params. */
 export function parseMediaListSearchParams(
   searchParams: URLSearchParams,
@@ -21,38 +32,13 @@ export function parseMediaListSearchParams(
   const sortRaw = searchParams.get("sort") ?? "";
   const sort = ALLOWED_SORTS.has(sortRaw) ? sortRaw : undefined;
 
-  let isFavorite: boolean | undefined;
-  if (searchParams.get("isFavorite") === "true") {
-    isFavorite = true;
-  }
+  const scoreMin = parseScoreMin(searchParams.get("scoreMin"));
 
-  let seen: boolean | undefined;
-  const seenRaw = searchParams.get("seen");
-  if (seenRaw === "true") {
-    seen = true;
-  } else if (seenRaw === "false") {
-    seen = false;
-  }
-
-  let scoreMin: number | undefined;
-  const scoreRaw = searchParams.get("scoreMin");
-  if (scoreRaw != null && scoreRaw !== "") {
-    const n = Number(scoreRaw);
-    if (Number.isInteger(n) && n >= 1 && n <= 5) {
-      scoreMin = n;
-    }
-  }
-
-  return { page, sort, isFavorite, seen, scoreMin };
+  return { page, sort, scoreMin };
 }
 
 export function mediaListParamsActive(params: MediaListParams): boolean {
-  return Boolean(
-    params.sort ||
-      params.isFavorite === true ||
-      params.seen !== undefined ||
-      (params.scoreMin != null && params.scoreMin > 0),
-  );
+  return Boolean(params.sort || params.scoreMin != null);
 }
 
 /** Serialize list params for the library URL (friendly keys, not mgs ops). */
@@ -66,15 +52,7 @@ export function mediaListParamsToSearchParams(
   if (params.sort) {
     out.set("sort", params.sort);
   }
-  if (params.isFavorite === true) {
-    out.set("isFavorite", "true");
-  }
-  if (params.seen === true) {
-    out.set("seen", "true");
-  } else if (params.seen === false) {
-    out.set("seen", "false");
-  }
-  if (params.scoreMin != null && params.scoreMin > 0) {
+  if (params.scoreMin != null && params.scoreMin >= 0 && params.scoreMin <= 5) {
     out.set("scoreMin", String(params.scoreMin));
   }
   return out;

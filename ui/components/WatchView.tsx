@@ -170,7 +170,7 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
         ← Library
       </Link>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-6">
-        <div>
+        <div className="min-w-0">
           <VideoPlayer
             key={data.Media.ID}
             media={data.Media}
@@ -180,10 +180,15 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
             onPrev={goPrev}
             onNext={goNext}
           />
-          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+          <div className="mt-4 flex min-w-0 items-baseline justify-between gap-2">
+            <h1
+              className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight"
+              title={title}
+            >
+              {title}
+            </h1>
             {duration > 0 ? (
-              <p className="font-mono text-sm text-muted">
+              <p className="shrink-0 font-mono text-sm text-muted">
                 {formatDuration(duration)}
               </p>
             ) : null}
