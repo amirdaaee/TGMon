@@ -12,13 +12,14 @@ import { PlaceholderThumb } from "./PlaceholderThumb";
 
 export function MediaCard({
   item,
-  page,
+  fromQs,
   selected,
   pendingJobs = [],
   onToggleSelect,
 }: {
   item: MediaWithMeta;
-  page: number;
+  /** Encoded library search string for watch back-nav (may be empty). */
+  fromQs: string;
   selected: boolean;
   pendingJobs?: JobTypeEnum[];
   onToggleSelect: (id: string) => void;
@@ -74,7 +75,11 @@ export function MediaCard({
         <DownloadIcon />
       </a>
       <Link
-        href={`/watch/${encodeURIComponent(id)}?from=${page}`}
+        href={
+          fromQs
+            ? `/watch/${encodeURIComponent(id)}?from=${encodeURIComponent(fromQs)}`
+            : `/watch/${encodeURIComponent(id)}`
+        }
         className="block outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
       >
         <div className="relative aspect-video overflow-hidden bg-zinc-900">

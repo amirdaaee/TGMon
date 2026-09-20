@@ -30,7 +30,11 @@ export function WatchView() {
 function WatchInner({ id, from }: { id: string; from: string | null }) {
   const router = useRouter();
   const backHref =
-    from != null && from !== "" && /^\d+$/.test(from) ? `/?page=${from}` : "/";
+    from != null && from !== ""
+      ? /^\d+$/.test(from)
+        ? `/?page=${from}`
+        : `/?${from}`
+      : "/";
   const fromQs =
     from != null && from !== "" ? `?from=${encodeURIComponent(from)}` : "";
 

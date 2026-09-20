@@ -113,8 +113,61 @@ export function sessionRequest(): Promise<LoginPostRes> {
   return request<LoginPostRes>("/api/auth/session/");
 }
 
-export function listMedia(page: number): Promise<MediaListRes> {
-  return request<MediaListRes>(`/api/media/?page=${page}`);
+export type MediaListParams = {
+  page?: number;
+  sort?: string;
+  isFavorite?: boolean;
+  seen?: boolean;
+  scoreMin?: number;
+};
+
+/** Build /api/media/ query; encodes + in sort and comparison ops for mgs. */
+export function buildMediaListQuery(params: MediaListParams): string {
+  const parts: string[] = [];
+  const page = params.page ?? 0;
+  if (page > 0) {
+    parts.push(`page=${page}`);
+  }
+  if (params.sort) {
+    parts.push(`sort=${encodeSortValue(params.sort)}`);
+  }
+  if (params.isFavorite === true) {
+    parts.push("isFavorite=true");
+  }
+  if (params.seen === true) {
+    parts.push("seen=true");
+  } else if (params.seen === false) {
+    parts.push("seen=false");
+  }
+  if (
+    params.scoreMin != null &&
+    Number.isFinite(params.scoreMin) &&
+    params.scoreMin > 0
+  ) {
+    parts.push(`score%3E%3D${Math.floor(params.scoreMin)}`);
+  }
+  return parts.join("&");
+}
+
+function encodeSortValue(sort: string): string {
+  return sort
+    .split(",")
+    .map((part) => {
+      const p = part.trim();
+      if (p.startsWith("+")) {
+        return `%2B${encodeURIComponent(p.slice(1))}`;
+      }
+      if (p.startsWith("-")) {
+        return `-${encodeURIComponent(p.slice(1))}`;
+      }
+      return encodeURIComponent(p);
+    })
+    .join(",");
+}
+
+export function listMedia(params: MediaListParams): Promise<MediaListRes> {
+  const qs = buildMediaListQuery(params);
+  return request<MediaListRes>(qs ? `/api/media/?${qs}` : "/api/media/");
 }
 
 export function readMedia(id: string): Promise<MediaReadRes> {

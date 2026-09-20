@@ -2,24 +2,46 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deleteMedia, listJobReqs, listMedia } from "@/lib/api";
+import {
+  deleteMedia,
+  listJobReqs,
+  listMedia,
+  type MediaListParams,
+} from "@/lib/api";
 import { PAGE_SIZE } from "@/lib/config";
 import { asId } from "@/lib/format";
 import { jobsByMediaId } from "@/lib/jobs";
+import {
+  mediaListParamsActive,
+  mediaListParamsKey,
+  mediaListParamsToSearchParams,
+  parseMediaListSearchParams,
+} from "@/lib/mediaListQuery";
 import type { JobTypeEnum, MediaListRes } from "@/lib/types";
 import { MediaCard } from "./MediaCard";
+import { MediaListControls } from "./MediaListControls";
 import { Pagination } from "./Pagination";
 import { RandomMediaButton } from "./RandomMediaButton";
 
 export function MediaLibrary() {
   const searchParams = useSearchParams();
-  const page = Math.max(0, Number(searchParams.get("page") ?? 0) || 0);
-  return <MediaLibraryPage key={page} page={page} />;
+  const qs = searchParams.toString();
+  const listParams = useMemo(
+    () => parseMediaListSearchParams(new URLSearchParams(qs)),
+    [qs],
+  );
+  const listKey = mediaListParamsKey(listParams);
+  return <MediaLibraryPage key={listKey} listParams={listParams} />;
 }
 
-function MediaLibraryPage({ page }: { page: number }) {
+function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const page = listParams.page ?? 0;
+  const filtersActive = mediaListParamsActive(listParams);
+  const listQs = mediaListParamsToSearchParams(listParams).toString();
+  const fromQs = listQs ? `?from=${encodeURIComponent(listQs)}` : "";
+
   const [data, setData] = useState<MediaListRes | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -45,7 +67,7 @@ function MediaLibraryPage({ page }: { page: number }) {
     setLoading(true);
     void (async () => {
       try {
-        const res = await listMedia(page);
+        const res = await listMedia(listParams);
         if (cancelled) {
           return;
         }
@@ -79,14 +101,14 @@ function MediaLibraryPage({ page }: { page: number }) {
     return () => {
       cancelled = true;
     };
-  }, [page, applyList]);
+  }, [listParams, applyList]);
 
   function retry() {
     setLoading(true);
     setError("");
     void (async () => {
       try {
-        const res = await listMedia(page);
+        const res = await listMedia(listParams);
         applyList(res);
         setLoading(false);
       } catch (err: unknown) {
@@ -114,6 +136,28 @@ function MediaLibraryPage({ page }: { page: number }) {
       params.set("page", String(next));
     }
     const qs = params.toString();
+    router.push(qs ? `/?${qs}` : "/");
+  }
+
+  function updateListParams(patch: Partial<MediaListParams>) {
+    const next: MediaListParams = {
+      ...listParams,
+      ...patch,
+      page: 0,
+    };
+    if ("sort" in patch && !patch.sort) {
+      delete next.sort;
+    }
+    if ("isFavorite" in patch && patch.isFavorite !== true) {
+      delete next.isFavorite;
+    }
+    if ("seen" in patch && patch.seen === undefined) {
+      delete next.seen;
+    }
+    if ("scoreMin" in patch && !(patch.scoreMin != null && patch.scoreMin > 0)) {
+      delete next.scoreMin;
+    }
+    const qs = mediaListParamsToSearchParams(next).toString();
     router.push(qs ? `/?${qs}` : "/");
   }
 
@@ -216,7 +260,7 @@ function MediaLibraryPage({ page }: { page: number }) {
     if (deletedIds.size > 0 && remaining.length === 0) {
       setLoading(true);
       try {
-        const res = await listMedia(page);
+        const res = await listMedia(listParams);
         applyList(res);
         setSelected(new Set());
       } catch (err: unknown) {
@@ -242,7 +286,7 @@ function MediaLibraryPage({ page }: { page: number }) {
           {!error ? (
             <RandomMediaButton
               variant="label"
-              fromQs={`?from=${page}`}
+              fromQs={fromQs}
               disabled={loading || total === 0}
             />
           ) : null}
@@ -253,6 +297,12 @@ function MediaLibraryPage({ page }: { page: number }) {
           ) : null}
         </div>
       </div>
+
+      <MediaListControls
+        params={listParams}
+        onChange={updateListParams}
+        disabled={loading && !data}
+      />
 
       {!loading && items.length > 0 ? (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -307,7 +357,7 @@ function MediaLibraryPage({ page }: { page: number }) {
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted">
-          No videos yet.
+          {filtersActive ? "No videos match." : "No videos yet."}
         </div>
       ) : (
         <>
@@ -318,7 +368,7 @@ function MediaLibraryPage({ page }: { page: number }) {
                 <MediaCard
                   key={id}
                   item={item}
-                  page={page}
+                  fromQs={listQs}
                   selected={selected.has(id)}
                   pendingJobs={jobsByMedia.get(id) ?? []}
                   onToggleSelect={toggleSelect}
