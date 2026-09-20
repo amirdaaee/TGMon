@@ -16,7 +16,7 @@ type MediaFileRepository interface {
 	Count(ctx context.Context) (int64, error)
 	CountByFileID(ctx context.Context, fileID int64) (int64, error)
 	ListByID(ctx context.Context) ([]*types.MediaFileDoc, error)
-	ListPage(ctx context.Context, page int, pageSize int) ([]*types.MediaFileDoc, error)
+	ListPage(ctx context.Context, q MediaListQuery) ([]*types.MediaFileDoc, int64, error)
 	FindNeighbors(ctx context.Context, doc *types.MediaFileDoc) (*bson.ObjectID, *bson.ObjectID, error)
 	FindRandom(ctx context.Context) (*types.MediaFileDoc, error)
 	SetThumbnail(ctx context.Context, id bson.ObjectID, name string) error

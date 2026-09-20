@@ -3,10 +3,12 @@ package crd
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/amirdaaee/TGMon/internal/log"
 	"github.com/amirdaaee/TGMon/internal/repository"
 	"github.com/amirdaaee/TGMon/internal/types"
+	wtypes "github.com/amirdaaee/TGMon/internal/web/types"
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
@@ -65,35 +67,41 @@ func (h *MediaHandler) MarshalReadResponse(g *gin.Context, v *types.MediaFileDoc
 // @Summary	List media
 // @Tags		media
 // @Produce	json
-// @Param		page	query	int	false	"page"
+// @Param		page	query	int		false	"0-based page (page size fixed at 12)"
+// @Param		sort	query	string	false	"comma-separated fields; prefix - for desc, + for asc (score,likes,lastPlayedAt,createdAt,mime,fileName,uname)"
+// @Param		filter	query	string	false	"advanced mgs filter expression, e.g. (score>=3 OR likes>=10) and isFavorite=true"
+// @Param		score	query	string	false	"mgs field filter, e.g. score>=3"
+// @Param		likes	query	string	false	"mgs field filter"
+// @Param		isFavorite	query	bool	false	"favorite filter"
+// @Param		playCount	query	string	false	"mgs field filter"
+// @Param		lastPlayedAt	query	string	false	"mgs field filter (RFC3339)"
+// @Param		seen	query	bool	false	"virtual: true => playCount>0"
+// @Param		mime	query	string	false	"mgs field filter on mime type (regex supported)"
+// @Param		fileName	query	string	false	"mgs field filter"
+// @Param		uname	query	string	false	"mgs field filter"
 // @Success	200		{object}	MediaListResType
 // @Router		/api/media/ [get]
 // @Security	ApiKeyAuth
 func (h *MediaHandler) HandleList(g *gin.Context) (any, error) {
-	var v MediaListReqType
-	const resultPerPage = 12
-	if err := g.ShouldBindQuery(&v); err != nil {
-		return nil, err
-	}
-	docs, err := h.media.ListPage(g.Request.Context(), v.Page, resultPerPage)
+	q, err := parseMediaListQuery(g.Request.URL.RawQuery)
 	if err != nil {
-		return nil, fmt.Errorf("error listing media: %w", err)
+		return nil, wtypes.NewHttpError(err, http.StatusBadRequest)
+	}
+	docs, total, err := h.media.ListPage(g.Request.Context(), q)
+	if err != nil {
+		return nil, wtypes.NewHttpError(fmt.Errorf("error listing media: %w", err), http.StatusInternalServerError)
 	}
 	res := make([]*MediaWithMetaType, len(docs))
 	for i, doc := range docs {
 		_v := types.MediaFileDoc(*doc)
 		meta, err := h.metaFor(g.Request.Context(), _v.ID)
 		if err != nil {
-			return nil, err
+			return nil, wtypes.NewHttpError(err, http.StatusInternalServerError)
 		}
 		res[i] = &MediaWithMetaType{
 			Media: &_v,
 			Meta:  meta,
 		}
-	}
-	total, err := h.media.Count(g.Request.Context())
-	if err != nil {
-		return nil, fmt.Errorf("error counting media: %w", err)
 	}
 	return MediaListResType{
 		Media: res,

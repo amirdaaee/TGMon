@@ -78,7 +78,7 @@ func (a *RestHandler[T]) HandleList(g *gin.Context) {
 	}
 	h, err := handler.HandleList(g)
 	if err != nil {
-		g.Error(wtypes.NewHttpError(err, http.StatusInternalServerError)) //nolint:golint,errcheck
+		g.Error(err) //nolint:golint,errcheck
 		return
 	}
 	g.JSON(http.StatusOK, h)

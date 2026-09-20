@@ -17,6 +17,7 @@ type MediaReadResType struct {
 	PervID *bson.ObjectID `json:"pervID"`
 	NextID *bson.ObjectID `json:"nextID"`
 }
+// MediaListReqType is retained for swagger/docs; listing parses RawQuery via mgs.
 type MediaListReqType struct {
 	Page int `form:"page"`
 }

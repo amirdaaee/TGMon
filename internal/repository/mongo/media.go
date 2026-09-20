@@ -8,6 +8,7 @@ import (
 	"github.com/amirdaaee/TGMon/internal/repository"
 	"github.com/amirdaaee/TGMon/internal/types"
 	"github.com/chenmingyong0423/go-mongox/v2/bsonx"
+	"github.com/chenmingyong0423/go-mongox/v2/builder/aggregation"
 	"github.com/chenmingyong0423/go-mongox/v2/builder/query"
 	"github.com/chenmingyong0423/go-mongox/v2/builder/update"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -42,12 +43,104 @@ func (r *MediaFileRepo) ListByID(ctx context.Context) ([]*types.MediaFileDoc, er
 	return r.coll.Finder().Sort(bson.D{{Key: "_id", Value: 1}}).Find(ctx)
 }
 
-func (r *MediaFileRepo) ListPage(ctx context.Context, page, pageSize int) ([]*types.MediaFileDoc, error) {
-	return r.coll.Finder().
-		Sort(bson.D{{Key: createdAtField, Value: -1}}).
-		Skip(int64(pageSize) * int64(page)).
-		Limit(int64(pageSize)).
+func (r *MediaFileRepo) ListPage(ctx context.Context, q repository.MediaListQuery) ([]*types.MediaFileDoc, int64, error) {
+	if q.NeedsMeta {
+		return r.listPageWithMeta(ctx, q)
+	}
+	return r.listPageFilesOnly(ctx, q)
+}
+
+func (r *MediaFileRepo) listPageFilesOnly(ctx context.Context, q repository.MediaListQuery) ([]*types.MediaFileDoc, int64, error) {
+	filter := q.Filter
+	if filter == nil {
+		filter = bson.D{}
+	}
+	sort := q.Sort
+	if sort == nil {
+		sort = bson.D{{Key: createdAtField, Value: -1}}
+	}
+
+	total, err := r.coll.Finder().Filter(filter).Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	docs, err := r.coll.Finder().
+		Filter(filter).
+		Sort(sort).
+		Skip(q.Skip).
+		Limit(q.Limit).
 		Find(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	return docs, total, nil
+}
+
+type mediaListFacetResult struct {
+	Data  []*types.MediaFileDoc `bson:"data"`
+	Total []struct {
+		Count int64 `bson:"count"`
+	} `bson:"total"`
+}
+
+func (r *MediaFileRepo) listPageWithMeta(ctx context.Context, q repository.MediaListQuery) ([]*types.MediaFileDoc, int64, error) {
+	sort := q.Sort
+	if sort == nil {
+		sort = bson.D{{Key: createdAtField, Value: -1}}
+	}
+
+	stages := aggregation.NewStageBuilder().
+		Lookup(mediaExtCollectionName, "_metaArr", &aggregation.LookUpOptions{
+			LocalField:   "_id",
+			ForeignField: types.MediaExtendedMeta__MediaFileIDField,
+		}).
+		AddFields(bson.M{
+			"meta": bson.M{
+				"$mergeObjects": bson.A{
+					bson.M{
+						"Score":      0,
+						"Likes":      0,
+						"IsFavorite": false,
+						"PlayCount":  0,
+					},
+					bson.M{"$ifNull": bson.A{bson.M{"$arrayElemAt": bson.A{"$_metaArr", 0}}, bson.M{}}},
+				},
+			},
+		})
+
+	if q.Filter != nil {
+		stages = stages.Match(q.Filter)
+	}
+
+	stages = stages.
+		Sort(sort).
+		Facet(bson.D{
+			{Key: "data", Value: bson.A{
+				bson.D{{Key: "$skip", Value: q.Skip}},
+				bson.D{{Key: "$limit", Value: q.Limit}},
+				bson.D{{Key: "$project", Value: bson.M{"meta": 0, "_metaArr": 0}}},
+			}},
+			{Key: "total", Value: bson.A{
+				bson.D{{Key: "$count", Value: "count"}},
+			}},
+		})
+
+	var results []mediaListFacetResult
+	if err := r.coll.Aggregator().Pipeline(stages.Build()).AggregateWithParse(ctx, &results); err != nil {
+		return nil, 0, err
+	}
+	if len(results) == 0 {
+		return []*types.MediaFileDoc{}, 0, nil
+	}
+	total := int64(0)
+	if len(results[0].Total) > 0 {
+		total = results[0].Total[0].Count
+	}
+	docs := results[0].Data
+	if docs == nil {
+		docs = []*types.MediaFileDoc{}
+	}
+	return docs, total, nil
 }
 
 func (r *MediaFileRepo) FindNeighbors(ctx context.Context, doc *types.MediaFileDoc) (*bson.ObjectID, *bson.ObjectID, error) {

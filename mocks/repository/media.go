@@ -13,6 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	repository "github.com/amirdaaee/TGMon/internal/repository"
 	types "github.com/amirdaaee/TGMon/internal/types"
 	bson "go.mongodb.org/mongo-driver/v2/bson"
 	gomock "go.uber.org/mock/gomock"
@@ -177,18 +178,19 @@ func (mr *MockMediaFileRepositoryMockRecorder) ListByID(ctx any) *gomock.Call {
 }
 
 // ListPage mocks base method.
-func (m *MockMediaFileRepository) ListPage(ctx context.Context, page, pageSize int) ([]*types.MediaFileDoc, error) {
+func (m *MockMediaFileRepository) ListPage(ctx context.Context, q repository.MediaListQuery) ([]*types.MediaFileDoc, int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListPage", ctx, page, pageSize)
+	ret := m.ctrl.Call(m, "ListPage", ctx, q)
 	ret0, _ := ret[0].([]*types.MediaFileDoc)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
+	ret1, _ := ret[1].(int64)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
 }
 
 // ListPage indicates an expected call of ListPage.
-func (mr *MockMediaFileRepositoryMockRecorder) ListPage(ctx, page, pageSize any) *gomock.Call {
+func (mr *MockMediaFileRepositoryMockRecorder) ListPage(ctx, q any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPage", reflect.TypeOf((*MockMediaFileRepository)(nil).ListPage), ctx, page, pageSize)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPage", reflect.TypeOf((*MockMediaFileRepository)(nil).ListPage), ctx, q)
 }
 
 // SetHasHash mocks base method.

@@ -2,9 +2,11 @@ package crd
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/amirdaaee/TGMon/internal/repository"
 	"github.com/amirdaaee/TGMon/internal/types"
+	wtypes "github.com/amirdaaee/TGMon/internal/web/types"
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -55,7 +57,7 @@ func (h *JobReqHandler) MarshalCreateResponse(g *gin.Context, v *types.JobReqDoc
 func (h *JobReqHandler) HandleList(g *gin.Context) (any, error) {
 	docs, err := h.jobs.List(g.Request.Context())
 	if err != nil {
-		return nil, fmt.Errorf("error listing job requests: %w", err)
+		return nil, wtypes.NewHttpError(fmt.Errorf("error listing job requests: %w", err), http.StatusInternalServerError)
 	}
 	res := make([]*types.JobReqDoc, len(docs))
 	for i, doc := range docs {

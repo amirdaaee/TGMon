@@ -236,8 +236,74 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "page",
+                        "description": "0-based page (page size fixed at 12)",
                         "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "comma-separated fields; prefix - for desc, + for asc (score,likes,lastPlayedAt,createdAt,mime,fileName,uname)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "advanced mgs filter expression, e.g. (score\u003e=3 OR likes\u003e=10) and isFavorite=true",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "mgs field filter, e.g. score\u003e=3",
+                        "name": "score",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "mgs field filter",
+                        "name": "likes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "favorite filter",
+                        "name": "isFavorite",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "mgs field filter",
+                        "name": "playCount",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "mgs field filter (RFC3339)",
+                        "name": "lastPlayedAt",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "virtual: true =\u003e playCount\u003e0",
+                        "name": "seen",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "mgs field filter on mime type (regex supported)",
+                        "name": "mime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "mgs field filter",
+                        "name": "fileName",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "mgs field filter",
+                        "name": "uname",
                         "in": "query"
                     }
                 ],
@@ -542,6 +608,9 @@ const docTemplate = `{
                 "Likes": {
                     "type": "integer"
                 },
+                "PlayCount": {
+                    "type": "integer"
+                },
                 "Score": {
                     "type": "integer"
                 }
@@ -683,6 +752,9 @@ const docTemplate = `{
                 },
                 "MediaFileID": {
                     "type": "string"
+                },
+                "PlayCount": {
+                    "type": "integer"
                 },
                 "Score": {
                     "type": "integer"
