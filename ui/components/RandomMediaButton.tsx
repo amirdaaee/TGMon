@@ -75,7 +75,7 @@ export function RandomMediaButton({
           onClick={() => void pickRandom()}
           className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
         >
-          {loading ? "Picking…" : "Random"}
+          {loading ? "Picking…" : "Play random"}
         </button>
       ) : (
         <button

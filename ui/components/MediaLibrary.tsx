@@ -18,6 +18,7 @@ import {
   parseMediaListSearchParams,
 } from "@/lib/mediaListQuery";
 import type { JobTypeEnum, MediaListRes } from "@/lib/types";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { MediaCard } from "./MediaCard";
 import { MediaListControls } from "./MediaListControls";
 import { Pagination } from "./Pagination";
@@ -47,6 +48,7 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [deleting, setDeleting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [actionError, setActionError] = useState("");
   const [jobsByMedia, setJobsByMedia] = useState<Map<string, JobTypeEnum[]>>(
     () => new Map(),
@@ -210,16 +212,13 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
     setActionError("");
   }
 
+  function clearFilters() {
+    updateListParams({ sort: undefined, scoreMin: undefined });
+  }
+
   async function deleteSelected() {
     const ids = [...selected];
     if (ids.length === 0) {
-      return;
-    }
-    if (
-      !window.confirm(
-        `Delete ${ids.length} selected ${ids.length === 1 ? "video" : "videos"}? This cannot be undone.`,
-      )
-    ) {
       return;
     }
     setDeleting(true);
@@ -252,6 +251,7 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
       return next;
     });
     setDeleting(false);
+    setConfirmOpen(false);
 
     if (failed > 0) {
       setActionError(
@@ -275,16 +275,39 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <header className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="text-lg font-semibold tracking-tight">Library</h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm tabular-nums text-muted">
             {loading
               ? "Loading…"
               : `${total} ${total === 1 ? "video" : "videos"}`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        {!loading && totalPages > 1 ? (
+          <p className="text-sm tabular-nums text-muted">
+            Page {page + 1} of {totalPages}
+          </p>
+        ) : null}
+      </header>
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-border py-3">
+        <MediaListControls
+          params={listParams}
+          onChange={updateListParams}
+          onClear={clearFilters}
+          disabled={loading && !data}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {!loading && items.length > 0 ? (
+            <button
+              type="button"
+              onClick={toggleSelectAllPage}
+              className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {allPageSelected ? "Deselect page" : "Select page"}
+            </button>
+          ) : null}
           {!error ? (
             <RandomMediaButton
               variant="label"
@@ -292,53 +315,8 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
               disabled={loading || total === 0}
             />
           ) : null}
-          {!loading && totalPages > 1 ? (
-            <p className="text-sm text-muted">
-              Page {page + 1} of {totalPages}
-            </p>
-          ) : null}
         </div>
       </div>
-
-      <MediaListControls
-        params={listParams}
-        onChange={updateListParams}
-        disabled={loading && !data}
-      />
-
-      {!loading && items.length > 0 ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleSelectAllPage}
-            className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            {allPageSelected ? "Deselect page" : "Select page"}
-          </button>
-          {selectedCount > 0 ? (
-            <>
-              <span className="text-sm tabular-nums text-muted">
-                {selectedCount} selected
-              </span>
-              <button
-                type="button"
-                onClick={clearSelection}
-                className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => void deleteSelected()}
-                className="rounded-control bg-danger/15 px-2.5 py-1.5 text-sm text-danger outline-none hover:bg-danger/25 focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60"
-              >
-                {deleting ? "Deleting…" : "Delete selected"}
-              </button>
-            </>
-          ) : null}
-        </div>
-      ) : null}
 
       {actionError ? (
         <p className="mb-3 text-sm text-danger">{actionError}</p>
@@ -358,12 +336,32 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-dialog border border-dashed border-border p-12 text-center text-sm text-muted">
-          {filtersActive ? "No videos match." : "No videos yet."}
+        <div className="flex flex-col items-center gap-3 rounded-dialog border border-dashed border-border p-12 text-center">
+          {filtersActive ? (
+            <>
+              <p className="text-sm text-muted">
+                No videos match these filters.
+              </p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-control border border-border px-3 py-1.5 text-sm text-foreground outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                Clear filters
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-foreground">Your library is empty.</p>
+              <p className="text-sm text-muted">
+                Send videos to the Telegram bot to add them here.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-6 lg:grid-cols-4 xl:grid-cols-5">
             {items.map((item) => {
               const id = String(item.Media.ID);
               return (
@@ -381,17 +379,74 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
           <Pagination page={page} total={total} onPage={goToPage} />
         </>
       )}
+
+      {selectedCount > 0 ? (
+        <>
+          <div className="h-20" aria-hidden />
+          <div
+            role="toolbar"
+            aria-label="Selection actions"
+            className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-dialog border border-border bg-surface px-4 py-3"
+          >
+            <span className="text-sm tabular-nums text-foreground">
+              {selectedCount} selected
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => {
+                  setActionError("");
+                  setConfirmOpen(true);
+                }}
+                className="rounded-control bg-danger/15 px-2.5 py-1.5 text-sm text-danger outline-none hover:bg-danger/25 focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60"
+              >
+                {deleting
+                  ? "Deleting…"
+                  : `Delete ${selectedCount} ${
+                      selectedCount === 1 ? "video" : "videos"
+                    }`}
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title={`Delete ${selectedCount} ${
+          selectedCount === 1 ? "selected video" : "selected videos"
+        }?`}
+        description={`This permanently deletes ${
+          selectedCount === 1 ? "this video" : `these ${selectedCount} videos`
+        } and cannot be undone.`}
+        confirmLabel={`Delete ${selectedCount} ${
+          selectedCount === 1 ? "video" : "videos"
+        }`}
+        pendingLabel="Deleting…"
+        pending={deleting}
+        danger
+        onConfirm={() => void deleteSelected()}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </main>
   );
 }
 
 export function MediaGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-6 lg:grid-cols-4 xl:grid-cols-5">
       {Array.from({ length: PAGE_SIZE }, (_, i) => (
-        <div key={i} className="overflow-hidden rounded-thumb bg-surface">
-          <div className="aspect-video animate-pulse bg-skeleton" />
-          <div className="space-y-2 px-3 py-3">
+        <div key={i}>
+          <div className="aspect-video animate-pulse rounded-thumb border border-border bg-skeleton" />
+          <div className="mt-2 space-y-2 px-0.5">
             <div className="h-3 w-4/5 animate-pulse rounded-thumb bg-skeleton" />
             <div className="h-3 w-2/5 animate-pulse rounded-thumb bg-skeleton" />
           </div>

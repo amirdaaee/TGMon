@@ -16,9 +16,17 @@ export function PlaceholderThumb({
           {formatDuration(duration)}
         </span>
       ) : (
-        <span className="text-2xl text-muted" aria-hidden>
-          ▶
-        </span>
+        <svg
+          viewBox="0 0 32 20"
+          className="h-5 w-8 text-muted/60"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          aria-hidden
+        >
+          <rect x="1" y="1" width="30" height="18" rx="1" />
+          <path d="M2 5h28M2 15h28" />
+        </svg>
       )}
     </div>
   );

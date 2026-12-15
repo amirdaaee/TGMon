@@ -9,16 +9,25 @@ const selectClass =
 type Props = {
   params: MediaListParams;
   onChange: (patch: Partial<MediaListParams>) => void;
+  onClear?: () => void;
   disabled?: boolean;
 };
 
-export function MediaListControls({ params, onChange, disabled }: Props) {
+export function MediaListControls({
+  params,
+  onChange,
+  onClear,
+  disabled,
+}: Props) {
+  const activeCount =
+    Number(Boolean(params.sort)) + Number(params.scoreMin != null);
+
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-1.5 text-sm text-muted">
-        <span className="sr-only">Sort</span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <span>Sort</span>
         <select
-          className={selectClass}
+          className={`${selectClass} ${params.sort ? "border-accent" : ""}`}
           disabled={disabled}
           value={params.sort ?? ""}
           onChange={(e) =>
@@ -33,10 +42,12 @@ export function MediaListControls({ params, onChange, disabled }: Props) {
         </select>
       </label>
 
-      <label className="flex items-center gap-1.5 text-sm text-muted">
-        <span className="sr-only">Min score</span>
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <span>Score</span>
         <select
-          className={selectClass}
+          className={`${selectClass} ${
+            params.scoreMin != null ? "border-accent" : ""
+          }`}
           disabled={disabled}
           value={params.scoreMin ?? ""}
           onChange={(e) => {
@@ -55,6 +66,23 @@ export function MediaListControls({ params, onChange, disabled }: Props) {
           ))}
         </select>
       </label>
+
+      {activeCount > 0 ? (
+        <div className="flex items-center gap-2">
+          <span className="rounded-thumb bg-accent/10 px-2 py-1 text-xs font-medium tabular-nums text-accent">
+            {activeCount} active {activeCount === 1 ? "filter" : "filters"}
+          </span>
+          {onClear ? (
+            <button
+              type="button"
+              onClick={onClear}
+              className="rounded-control px-2 py-1 text-sm text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
