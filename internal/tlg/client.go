@@ -80,9 +80,30 @@ func (tc *client) getTgClient() (*gotgproto.Client, error) {
 }
 
 func (tc *client) getMiddlewares() []telegram.Middleware {
+	ll := tc.getLogger("getMiddlewares")
+	rps := tc.sessCfg.RateLimitRPS
+	if rps <= 0 {
+		rps = 30
+	}
+	burst := tc.sessCfg.RateLimitBurst
+	if burst <= 0 {
+		burst = 10
+	}
+	floodWaitRetries := tc.sessCfg.FloodWaitMaxRetries
+	if floodWaitRetries <= 0 {
+		floodWaitRetries = 10
+	}
+	floodWaitMaxWaitSec := tc.sessCfg.FloodWaitMaxWaitSec
+	if floodWaitMaxWaitSec <= 0 {
+		floodWaitMaxWaitSec = 60
+	}
+	ll.Sugar().Debugf("telegram middleware configured: rps=%d burst=%d floodwait_max_retries=%d floodwait_max_wait_sec=%d",
+		rps, burst, floodWaitRetries, floodWaitMaxWaitSec)
 	return []telegram.Middleware{
-		floodwait.NewSimpleWaiter().WithMaxRetries(10).WithMaxWait(5 * time.Second),
-		ratelimit.New(rate.Every(time.Millisecond*100), 5),
+		floodwait.NewSimpleWaiter().
+			WithMaxRetries(uint(floodWaitRetries)).
+			WithMaxWait(time.Duration(floodWaitMaxWaitSec) * time.Second),
+		ratelimit.New(rate.Limit(float64(rps)), burst),
 	}
 }
 func (tc *client) getLogger(fn string) *zap.Logger {

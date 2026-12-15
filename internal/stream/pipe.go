@@ -116,6 +116,8 @@ func (p *StreamPipe) Close() error {
 }
 
 // prefetch runs in a goroutine, fetching blocks concurrently and sending to blockQueue.
+// Blocks are emitted in order as soon as they become ready (no batch barrier), while
+// download concurrency is bounded by StreamConcurrency.
 func (p *StreamPipe) prefetch() {
 	ll := p.ll.Named("prefetch")
 	defer close(p.blockQueue)
@@ -126,96 +128,100 @@ func (p *StreamPipe) prefetch() {
 	rightTrim := (p.end % p.blockSize) + 1
 	totalBlocks := int((p.end - alignedStart + p.blockSize) / p.blockSize)
 
-	currentBlock := 0
-	offset := alignedStart
+	concurrency := p.streamConfig.StreamConcurrency
+	if concurrency < 1 {
+		concurrency = 1
+	}
+	// Allow a bounded lookahead beyond in-flight requests so a slow block does not
+	// prevent scheduling the next block into a free download slot.
+	window := concurrency * 2
+	if p.streamConfig.StreamBufferCount > 0 && window > p.streamConfig.StreamBufferCount {
+		window = p.streamConfig.StreamBufferCount
+	}
+	if window < concurrency {
+		window = concurrency
+	}
 
-	for currentBlock < totalBlocks {
-		// check for cancellation
+	type fetchedBlock struct {
+		index int
+		data  []byte
+		err   error
+	}
+
+	results := make(chan fetchedBlock, concurrency)
+	pending := make(map[int][]byte, window)
+
+	nextFetch := 0
+	nextEmit := 0
+	inFlight := 0
+
+	launch := func(idx int) {
+		blockOffset := alignedStart + int64(idx)*p.blockSize
+		go func() {
+			data, err := p.downloadBlockWithRetry(blockOffset)
+			select {
+			case results <- fetchedBlock{index: idx, data: data, err: err}:
+			case <-p.ctx.Done():
+			}
+		}()
+	}
+
+	for nextEmit < totalBlocks {
+		// Keep the pipeline full while respecting concurrency and lookahead bounds.
+		for inFlight < concurrency && nextFetch < totalBlocks && nextFetch-nextEmit < window {
+			launch(nextFetch)
+			nextFetch++
+			inFlight++
+		}
+
+		var res fetchedBlock
 		select {
+		case res = <-results:
+			inFlight--
 		case <-p.ctx.Done():
 			return
-		default:
 		}
 
-		// fetch a batch of blocks concurrently
-		batchSize := min(p.streamConfig.StreamConcurrency, totalBlocks-currentBlock)
-		blocks := make([][]byte, batchSize)
-
-		var wg sync.WaitGroup
-		var fetchErr error
-		var errMu sync.Mutex
-
-		for i := range batchSize {
-			wg.Add(1)
-			go func(idx int) {
-				defer wg.Done()
-
-				blockNum := currentBlock + idx
-				blockOffset := offset + int64(idx)*p.blockSize
-
-				data, err := p.downloadBlockWithRetry(blockOffset)
-				dataLen := int64(len(data))
-
-				if err != nil {
-					errMu.Lock()
-					if fetchErr == nil {
-						fetchErr = err
-					}
-					errMu.Unlock()
-					return
-				}
-
-				// trim first/last block to exact range
-				if totalBlocks == 1 {
-					if dataLen < rightTrim {
-						rightTrim = dataLen
-					}
-					if leftTrim > dataLen {
-						leftTrim = dataLen
-					}
-					data = data[leftTrim:rightTrim]
-				} else if blockNum == 0 {
-					if leftTrim > dataLen {
-						leftTrim = dataLen
-					}
-					data = data[leftTrim:]
-				} else if blockNum == totalBlocks-1 {
-					if dataLen > rightTrim {
-						data = data[:rightTrim]
-					}
-				}
-
-				blocks[idx] = data
-			}(i)
-		}
-
-		wg.Wait()
-
-		// handle errors
-		// ignore context cancellation cuz it's expected on disconnect
-		if fetchErr != nil {
+		if res.err != nil {
 			if p.ctx.Err() == nil {
-				ll.Error("block download failed", zap.Error(fetchErr))
+				ll.Error("block download failed", zap.Error(res.err))
 			}
 			return
 		}
+		pending[res.index] = res.data
 
-		// send blocks to queue in order
-		for _, block := range blocks {
-			if block == nil {
-				// a fetch failure that wasn't captured, should not happen but just in case.
-				ll.Error("unexpected nil block in batch, aborting prefetch")
+		// Emit every contiguous block that is ready, in offset order.
+		for {
+			data, ok := pending[nextEmit]
+			if !ok {
+				break
+			}
+			delete(pending, nextEmit)
+
+			dataLen := int64(len(data))
+			if totalBlocks == 1 {
+				lt := min(leftTrim, dataLen)
+				rt := min(rightTrim, dataLen)
+				data = data[lt:rt]
+			} else if nextEmit == 0 {
+				lt := min(leftTrim, dataLen)
+				data = data[lt:]
+			} else if nextEmit == totalBlocks-1 {
+				if dataLen > rightTrim {
+					data = data[:rightTrim]
+				}
+			}
+			if data == nil {
+				ll.Error("unexpected nil block, aborting prefetch")
 				return
 			}
 			select {
-			case p.blockQueue <- block:
+			case p.blockQueue <- data:
 			case <-p.ctx.Done():
 				return
 			}
+			nextEmit++
 		}
-
-		currentBlock += batchSize
-		offset += p.blockSize * int64(batchSize)
 	}
 }
 

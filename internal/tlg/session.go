@@ -11,10 +11,14 @@ import (
 )
 
 type SessionConfig struct {
-	SocksProxy string
-	SessionDir string
-	AppID      int
-	AppHash    string
+	SocksProxy          string
+	SessionDir          string
+	AppID               int
+	AppHash             string
+	RateLimitRPS        int
+	RateLimitBurst      int
+	FloodWaitMaxRetries int
+	FloodWaitMaxWaitSec int
 }
 
 func (sessCfg *SessionConfig) getSocksDialer() (*dcs.Resolver, error) {

@@ -183,10 +183,14 @@ func ProvideJobResFacade(jobRes repository.JobResRepository, jobReqs repository.
 // ... Telegram
 func ProvideTgSessionConfig(cfg *config.ConfigType) *tlg.SessionConfig {
 	return &tlg.SessionConfig{
-		SocksProxy: cfg.TelegramConfig.TGSocksProxy,
-		SessionDir: cfg.TelegramConfig.SessionDir,
-		AppID:      cfg.TelegramConfig.AppID,
-		AppHash:    cfg.TelegramConfig.AppHash,
+		SocksProxy:          cfg.TelegramConfig.TGSocksProxy,
+		SessionDir:          cfg.TelegramConfig.SessionDir,
+		AppID:               cfg.TelegramConfig.AppID,
+		AppHash:             cfg.TelegramConfig.AppHash,
+		RateLimitRPS:        cfg.TelegramConfig.RateLimitRPS,
+		RateLimitBurst:      cfg.TelegramConfig.RateLimitBurst,
+		FloodWaitMaxRetries: cfg.TelegramConfig.FloodWaitMaxRetries,
+		FloodWaitMaxWaitSec: cfg.TelegramConfig.FloodWaitMaxWaitSec,
 	}
 }
 
