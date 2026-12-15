@@ -109,8 +109,12 @@ export function SpriteThumb({
     if (activeRef.current || intent.current !== null) {
       return;
     }
-    // Frame swapping reads as motion, and dying sprites cost bandwidth, so
-    // only preview on deliberate hover and never against the motion setting.
+    // Scrubbing is a dense frame swap, so it only runs where a pointer can
+    // rest on the thumbnail: no touch taps (which focus the link on the way
+    // out) and nothing against the reduced-motion setting.
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
@@ -188,7 +192,13 @@ export function SpriteThumb({
         }
       }}
       onPointerLeave={deactivate}
-      onFocus={activate}
+      onFocus={(e) => {
+        // Keyboard focus only: a tap focuses the link too, and that should not
+        // pull down a sprite sheet on the way to the watch page.
+        if (e.target instanceof Element && e.target.matches(":focus-visible")) {
+          activate();
+        }
+      }}
       onBlur={deactivate}
     >
       {poster ? (
