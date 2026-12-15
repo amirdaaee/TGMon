@@ -1,6 +1,6 @@
 "use client";
 
-import { assetUrl } from "@/lib/config";
+import { assetUrl, getPreviewFrameMs } from "@/lib/config";
 import { formatDuration } from "@/lib/format";
 import { parseSpriteVtt, type SpriteCue } from "@/lib/vtt";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -54,8 +54,6 @@ function loadSheet(
   return pending;
 }
 
-/** Time each sprite frame is held while previewing. */
-const FRAME_MS = 1000;
 /** Ignore drive-by pointer movement across a grid of thumbnails. */
 const HOVER_INTENT_MS = 140;
 /** How long a finger must rest on a thumbnail before it previews. */
@@ -264,7 +262,7 @@ export function SpriteThumb({
     }
     const id = window.setInterval(() => {
       setIndex((current) => (current + 1) % sheet.cues.length);
-    }, FRAME_MS);
+    }, getPreviewFrameMs());
     return () => window.clearInterval(id);
   }, [active, sheet]);
 

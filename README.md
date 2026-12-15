@@ -63,3 +63,20 @@ If the mount operation freezes:
 - Check container logs for FUSE-related errors
 - Ensure the mount point directory is not already a mount point
 - Try using `--privileged` flag (less secure, but helps diagnose issues)
+
+## UI
+
+The web UI reads its configuration from environment variables at request time, so
+changing them only requires a container restart, not a rebuild.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8080` | Base URL of the TGMon API |
+| `NEXT_PUBLIC_MINIO_URL` | empty | Public URL used to build asset links |
+| `PREVIEW_FRAME_MS` | `1000` | How long each thumbnail preview frame stays on screen, in milliseconds (clamped to 200–10000) |
+
+For example, to hold each preview frame for half a second:
+
+```bash
+docker run -e PREVIEW_FRAME_MS=500 --publish 3000:3000 your-ui-image-name
+```
