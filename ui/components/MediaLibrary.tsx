@@ -361,7 +361,7 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-6 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {items.map((item) => {
               const id = String(item.Media.ID);
               return (
@@ -442,7 +442,7 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
 
 export function MediaGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-6 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {Array.from({ length: PAGE_SIZE }, (_, i) => (
         <div key={i}>
           <div className="aspect-video animate-pulse rounded-thumb border border-border bg-skeleton" />

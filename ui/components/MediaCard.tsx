@@ -40,46 +40,15 @@ export function MediaCard({
   const overlayReveal =
     "pointer-events-auto opacity-100 [@media(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:pointer-events-auto [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:pointer-events-auto [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:pointer-events-auto [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100";
 
+  const watchHref = fromQs
+    ? `/watch/${encodeURIComponent(id)}?from=${encodeURIComponent(fromQs)}`
+    : `/watch/${encodeURIComponent(id)}`;
+
   return (
     <article className="group relative">
-      <button
-        type="button"
-        aria-label={selected ? "Deselect video" : "Select video"}
-        aria-pressed={selected}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onToggleSelect(id);
-        }}
-        className={`absolute top-2 left-2 z-20 flex h-9 w-9 items-center justify-center rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-          selected ? "opacity-100" : overlayReveal
-        }`}
-      >
-        <span
-          className={`flex h-5 w-5 items-center justify-center rounded-thumb border ${
-            selected
-              ? "border-accent bg-accent text-accent-fg"
-              : "border-overlay-fg/70 bg-overlay/60 text-transparent"
-          }`}
-        >
-          <CheckIcon />
-        </span>
-      </button>
-      <a
-        href={downloadUrl(id)}
-        download
-        aria-label="Download video"
-        title="Download"
-        className={`absolute top-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-control bg-overlay/80 text-overlay-fg outline-none focus-visible:ring-2 focus-visible:ring-focus ${overlayReveal}`}
-      >
-        <DownloadIcon />
-      </a>
       <Link
-        href={
-          fromQs
-            ? `/watch/${encodeURIComponent(id)}?from=${encodeURIComponent(fromQs)}`
-            : `/watch/${encodeURIComponent(id)}`
-        }
+        href={watchHref}
+        aria-label={title}
         className="block rounded-thumb outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <div
@@ -120,13 +89,42 @@ export function MediaCard({
             </div>
           ) : null}
         </div>
-        <div className="mt-2 px-0.5">
+      </Link>
+      <div className="mt-1.5 flex items-start gap-1">
+        <button
+          type="button"
+          aria-label={selected ? "Deselect video" : "Select video"}
+          aria-pressed={selected}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleSelect(id);
+          }}
+          className="-ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
+          <span
+            className={`flex h-5 w-5 items-center justify-center rounded-thumb border ${
+              selected
+                ? "border-accent bg-accent text-accent-fg"
+                : "border-border bg-surface text-transparent"
+            }`}
+          >
+            <CheckIcon />
+          </span>
+        </button>
+        <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-start justify-between gap-2">
             <h2
               className="min-w-0 truncate text-sm font-medium text-foreground"
               title={title}
             >
-              {title}
+              <Link
+                href={watchHref}
+                tabIndex={-1}
+                className="rounded-thumb outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                {title}
+              </Link>
             </h2>
             {isFavorite ? (
               <span className="shrink-0 text-accent" title="Favorite">
@@ -155,7 +153,16 @@ export function MediaCard({
             ) : null}
           </div>
         </div>
-      </Link>
+        <a
+          href={downloadUrl(id)}
+          download
+          aria-label="Download video"
+          title="Download"
+          className={`-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus ${overlayReveal}`}
+        >
+          <DownloadIcon />
+        </a>
+      </div>
     </article>
   );
 }
