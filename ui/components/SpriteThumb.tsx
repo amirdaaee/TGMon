@@ -3,7 +3,7 @@
 import { assetUrl } from "@/lib/config";
 import { formatDuration } from "@/lib/format";
 import { parseSpriteVtt, type SpriteCue } from "@/lib/vtt";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
@@ -60,10 +60,31 @@ const FRAME_MS = 1000;
 const HOVER_INTENT_MS = 140;
 /** How long a finger must rest on a thumbnail before it previews. */
 const HOLD_MS = 320;
-/** Keep scrubbing after release, since the finger covers the image while held. */
-const LINGER_MS = 2600;
+/** Sideways travel on the thumbnail that counts as a deliberate sweep. */
+const SWEEP_PX = 28;
 /** A finger travelling further than this is scrolling, not asking to peek. */
 const MOVE_CANCEL_PX = 10;
+
+/**
+ * A preview keeps looping until something else claims it, so the whole page
+ * shares one running preview rather than every card animating at once.
+ */
+type PreviewHandle = { stop: () => void };
+
+let runningPreview: PreviewHandle | null = null;
+
+function claimPreview(handle: PreviewHandle) {
+  if (runningPreview !== null && runningPreview !== handle) {
+    runningPreview.stop();
+  }
+  runningPreview = handle;
+}
+
+function releasePreview(handle: PreviewHandle) {
+  if (runningPreview === handle) {
+    runningPreview = null;
+  }
+}
 
 type Props = {
   sprite?: string | null;
@@ -75,8 +96,10 @@ type Props = {
 };
 
 /**
- * Thumbnail that scrubs through the video's sprite frames while hovered or
- * focused. Falls back to the still poster when no sprite is available.
+ * Thumbnail that loops through the video's sprite frames once previewing
+ * starts — on hover, keyboard focus, press-and-hold, or a sideways sweep.
+ * It keeps looping until another thumbnail takes over or it leaves the
+ * viewport, and falls back to the still poster when no sprite is available.
  */
 export function SpriteThumb({
   sprite,
@@ -92,10 +115,22 @@ export function SpriteThumb({
   const activeRef = useRef(false);
   const intent = useRef<number | null>(null);
   const hold = useRef<number | null>(null);
-  const linger = useRef<number | null>(null);
-  const heldLong = useRef(false);
+  const gesture = useRef(false);
   const swallowClick = useRef(false);
   const pressOrigin = useRef<{ x: number; y: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const handle = useRef<PreviewHandle>({ stop: () => {} });
+
+  const stopPreview = useCallback(() => {
+    activeRef.current = false;
+    setActive(false);
+    setIndex(0);
+    releasePreview(handle.current);
+  }, []);
+
+  useEffect(() => {
+    handle.current.stop = stopPreview;
+  }, [stopPreview]);
 
   function clearHold() {
     if (hold.current !== null) {
@@ -104,15 +139,16 @@ export function SpriteThumb({
     }
   }
 
-  function clearLinger() {
-    if (linger.current !== null) {
-      window.clearTimeout(linger.current);
-      linger.current = null;
-    }
+  function motionAllowed() {
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   function startPreview() {
+    if (activeRef.current) {
+      return;
+    }
     activeRef.current = true;
+    claimPreview(handle.current);
     setActive(true);
     setIndex(0);
     if (requested.current || !vtt || !sprite) {
@@ -132,16 +168,11 @@ export function SpriteThumb({
     });
   }
 
-  function motionAllowed() {
-    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
   function activate() {
     if (activeRef.current || intent.current !== null) {
       return;
     }
-    // Scrubbing is a dense frame swap, so hover mode needs a pointer that can
-    // rest on the thumbnail.
+    // Hover mode needs a pointer that can rest on the thumbnail.
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       return;
     }
@@ -158,9 +189,12 @@ export function SpriteThumb({
     if (e.pointerType === "mouse") {
       return;
     }
-    clearLinger();
+    if (activeRef.current) {
+      // Already looping: a tap here should just open the video.
+      return;
+    }
     clearHold();
-    heldLong.current = false;
+    gesture.current = false;
     swallowClick.current = false;
     pressOrigin.current = { x: e.clientX, y: e.clientY };
     hold.current = window.setTimeout(() => {
@@ -168,7 +202,7 @@ export function SpriteThumb({
       if (!motionAllowed()) {
         return;
       }
-      heldLong.current = true;
+      gesture.current = true;
       if ("vibrate" in navigator) {
         navigator.vibrate(8);
       }
@@ -181,8 +215,23 @@ export function SpriteThumb({
     if (!origin) {
       return;
     }
-    const moved = Math.hypot(e.clientX - origin.x, e.clientY - origin.y);
-    if (moved > MOVE_CANCEL_PX) {
+    const dx = e.clientX - origin.x;
+    const dy = e.clientY - origin.y;
+    if (!gesture.current && Math.abs(dx) > SWEEP_PX && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      // A sideways sweep is a preview gesture, not a scroll.
+      clearHold();
+      pressOrigin.current = null;
+      if (!motionAllowed()) {
+        return;
+      }
+      gesture.current = true;
+      if ("vibrate" in navigator) {
+        navigator.vibrate(6);
+      }
+      startPreview();
+      return;
+    }
+    if (Math.hypot(dx, dy) > MOVE_CANCEL_PX) {
       // The finger is scrolling, so this is not a request to peek.
       clearHold();
       pressOrigin.current = null;
@@ -192,17 +241,12 @@ export function SpriteThumb({
   function endTouch() {
     clearHold();
     pressOrigin.current = null;
-    if (!heldLong.current) {
+    if (!gesture.current) {
       return;
     }
-    heldLong.current = false;
-    // The press already showed the preview; it should not also open the video.
+    gesture.current = false;
+    // The gesture already started the preview; it should not open the video.
     swallowClick.current = true;
-    clearLinger();
-    linger.current = window.setTimeout(() => {
-      linger.current = null;
-      deactivate();
-    }, LINGER_MS);
   }
 
   function onClick(e: ReactMouseEvent) {
@@ -214,34 +258,6 @@ export function SpriteThumb({
     e.stopPropagation();
   }
 
-  function deactivate() {
-    if (intent.current !== null) {
-      window.clearTimeout(intent.current);
-      intent.current = null;
-    }
-    if (!activeRef.current) {
-      return;
-    }
-    activeRef.current = false;
-    setActive(false);
-    setIndex(0);
-  }
-
-  useEffect(
-    () => () => {
-      if (intent.current !== null) {
-        window.clearTimeout(intent.current);
-      }
-      if (hold.current !== null) {
-        window.clearTimeout(hold.current);
-      }
-      if (linger.current !== null) {
-        window.clearTimeout(linger.current);
-      }
-    },
-    [],
-  );
-
   useEffect(() => {
     if (!active || !sheet || sheet.cues.length < 2) {
       return;
@@ -251,6 +267,38 @@ export function SpriteThumb({
     }, FRAME_MS);
     return () => window.clearInterval(id);
   }, [active, sheet]);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => !entry.isIntersecting)) {
+          stopPreview();
+        }
+      },
+      { threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [stopPreview]);
+
+  useEffect(
+    () => () => {
+      if (intent.current !== null) {
+        window.clearTimeout(intent.current);
+      }
+      if (hold.current !== null) {
+        window.clearTimeout(hold.current);
+      }
+      if (activeRef.current) {
+        stopPreview();
+      }
+    },
+    [stopPreview],
+  );
 
   const frame = sheet && active ? sheet.cues[index % sheet.cues.length] : null;
 
@@ -275,6 +323,7 @@ export function SpriteThumb({
 
   return (
     <div
+      ref={root}
       className="absolute inset-0 select-none [-webkit-touch-callout:none]"
       onPointerEnter={(e) => {
         if (e.pointerType !== "touch") {
@@ -283,11 +332,12 @@ export function SpriteThumb({
           activate();
         }
       }}
-      onPointerLeave={(e) => {
-        // Touch browsers fire a leave right after release; the press preview
-        // needs to survive that so the frames are visible past the finger.
-        if (e.pointerType !== "touch") {
-          deactivate();
+      onPointerLeave={() => {
+        // Dropping the pending intent keeps a quick pass over the grid from
+        // starting a preview the pointer has already left.
+        if (intent.current !== null) {
+          window.clearTimeout(intent.current);
+          intent.current = null;
         }
       }}
       onPointerDown={startTouchHold}
@@ -295,9 +345,9 @@ export function SpriteThumb({
       onPointerUp={endTouch}
       onPointerCancel={endTouch}
       onContextMenu={(e) => {
-        // A long press is the preview gesture here, so it must not also raise
+        // Press-and-hold is a preview gesture here, so it must not also raise
         // the browser's "open in new tab" menu.
-        if (pressOrigin.current || heldLong.current) {
+        if (pressOrigin.current || gesture.current) {
           e.preventDefault();
         }
       }}
@@ -309,7 +359,6 @@ export function SpriteThumb({
           activate();
         }
       }}
-      onBlur={deactivate}
     >
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element
