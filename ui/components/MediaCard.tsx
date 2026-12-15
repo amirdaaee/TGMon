@@ -1,14 +1,9 @@
 import { assetUrl, downloadUrl } from "@/lib/config";
-import {
-  formatDuration,
-  formatFileSize,
-  isResumable,
-  mediaTitle,
-} from "@/lib/format";
+import { formatFileSize, isResumable, mediaTitle } from "@/lib/format";
 import type { JobTypeEnum, MediaWithMeta } from "@/lib/types";
 import Link from "next/link";
 import { JobStatusBadges } from "./JobStatusBadges";
-import { PlaceholderThumb } from "./PlaceholderThumb";
+import { SpriteThumb } from "./SpriteThumb";
 
 export function MediaCard({
   item,
@@ -58,28 +53,18 @@ export function MediaCard({
               : "border-border"
           }`}
         >
-          {thumb ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={thumb}
-              alt=""
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <PlaceholderThumb duration={duration} className="h-full w-full" />
-          )}
+          <SpriteThumb
+            sprite={media.Sprite}
+            vtt={media.Vtt}
+            poster={thumb}
+            duration={duration}
+          />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-overlay/0 motion-safe:transition-colors group-hover:bg-overlay/30">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-overlay/75 text-overlay-fg opacity-0 group-hover:opacity-100 motion-safe:transition-opacity">
               <PlayIcon />
             </span>
           </div>
           <JobStatusBadges jobs={pendingJobs} />
-          {duration > 0 ? (
-            <span className="absolute right-2 bottom-2 rounded-thumb bg-overlay/80 px-1.5 py-0.5 text-[11px] tabular-nums text-overlay-fg">
-              {formatDuration(duration)}
-            </span>
-          ) : null}
           {resumable ? (
             <div className="absolute inset-x-0 bottom-0 h-1 bg-overlay/60">
               <div

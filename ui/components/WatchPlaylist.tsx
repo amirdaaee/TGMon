@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { readMedia } from "@/lib/api";
 import { assetUrl } from "@/lib/config";
-import { asId, formatDuration, mediaTitle } from "@/lib/format";
+import { asId, mediaTitle } from "@/lib/format";
 import type { MediaReadRes, MediaWithMeta } from "@/lib/types";
-import { PlaceholderThumb } from "./PlaceholderThumb";
+import { SpriteThumb } from "./SpriteThumb";
 
 type Props = {
   currentId: string;
@@ -128,7 +128,7 @@ export function WatchPlaylist({
   return (
     <aside ref={asideRef} className={className} aria-label="Nearby videos">
       <h2 className="mb-3 text-sm font-medium text-foreground">Nearby</h2>
-      <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1 lg:gap-1.5">
         {loading && onlyCurrent ? (
           <>
             <PlaylistSkeleton />
@@ -149,34 +149,22 @@ export function WatchPlaylist({
               ref={isCurrent ? currentRef : undefined}
               href={`/watch/${encodeURIComponent(id)}${fromQs}`}
               aria-current={isCurrent ? "true" : undefined}
-              className={`flex gap-2.5 rounded-control p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors ${
+              className={`group flex flex-col gap-2 rounded-control p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors lg:flex-row lg:gap-2.5 ${
                 isCurrent
                   ? "bg-accent/15 ring-1 ring-accent"
                   : "hover:bg-surface-hover"
               }`}
             >
-              <div className="relative w-28 shrink-0 overflow-hidden rounded-thumb bg-thumb aspect-video">
-                {thumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={thumb}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <PlaceholderThumb
-                    duration={duration}
-                    className="h-full w-full"
-                  />
-                )}
-                {duration > 0 ? (
-                  <span className="absolute right-1 bottom-1 rounded-thumb bg-overlay/80 px-1 py-0.5 text-[10px] tabular-nums text-overlay-fg">
-                    {formatDuration(duration)}
-                  </span>
-                ) : null}
+              <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-thumb bg-thumb lg:w-28">
+                <SpriteThumb
+                  sprite={item.Media.Sprite}
+                  vtt={item.Media.Vtt}
+                  poster={thumb}
+                  duration={duration}
+                  compact
+                />
               </div>
-              <div className="min-w-0 flex-1 py-0.5">
+              <div className="min-w-0 flex-1 lg:py-0.5">
                 <p
                   className={`line-clamp-2 text-sm leading-snug ${
                     isCurrent ? "font-medium text-accent" : "text-foreground"
@@ -215,9 +203,9 @@ export function WatchPlaylist({
 
 function PlaylistSkeleton() {
   return (
-    <div className="flex gap-2.5 rounded-control p-1.5">
-      <div className="aspect-video w-28 shrink-0 animate-pulse rounded-thumb bg-skeleton" />
-      <div className="flex-1 space-y-2 py-1">
+    <div className="flex flex-col gap-2 rounded-control p-1.5 lg:flex-row lg:gap-2.5">
+      <div className="aspect-video w-full shrink-0 animate-pulse rounded-thumb bg-skeleton lg:w-28" />
+      <div className="flex-1 space-y-2 lg:py-1">
         <div className="h-3 w-4/5 animate-pulse rounded-thumb bg-skeleton" />
         <div className="h-3 w-2/5 animate-pulse rounded-thumb bg-skeleton" />
       </div>
