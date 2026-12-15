@@ -4,6 +4,10 @@ import { assetUrl } from "@/lib/config";
 import { formatDuration } from "@/lib/format";
 import { parseSpriteVtt, type SpriteCue } from "@/lib/vtt";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import { PlaceholderThumb } from "./PlaceholderThumb";
 
 /** A parsed sprite sheet: frame cues plus the sheet's full pixel size. */
@@ -56,6 +60,12 @@ const MIN_STEP_MS = 120;
 const MAX_STEP_MS = 1000;
 /** Ignore drive-by pointer movement across a grid of thumbnails. */
 const HOVER_INTENT_MS = 140;
+/** How long a finger must rest on a thumbnail before it previews. */
+const HOLD_MS = 320;
+/** Keep scrubbing after release, since the finger covers the image while held. */
+const LINGER_MS = 2600;
+/** A finger travelling further than this is scrolling, not asking to peek. */
+const MOVE_CANCEL_PX = 10;
 
 type Props = {
   sprite?: string | null;
@@ -83,6 +93,25 @@ export function SpriteThumb({
   const requested = useRef(false);
   const activeRef = useRef(false);
   const intent = useRef<number | null>(null);
+  const hold = useRef<number | null>(null);
+  const linger = useRef<number | null>(null);
+  const heldLong = useRef(false);
+  const swallowClick = useRef(false);
+  const pressOrigin = useRef<{ x: number; y: number } | null>(null);
+
+  function clearHold() {
+    if (hold.current !== null) {
+      window.clearTimeout(hold.current);
+      hold.current = null;
+    }
+  }
+
+  function clearLinger() {
+    if (linger.current !== null) {
+      window.clearTimeout(linger.current);
+      linger.current = null;
+    }
+  }
 
   function startPreview() {
     activeRef.current = true;
@@ -105,23 +134,86 @@ export function SpriteThumb({
     });
   }
 
+  function motionAllowed() {
+    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
   function activate() {
     if (activeRef.current || intent.current !== null) {
       return;
     }
-    // Scrubbing is a dense frame swap, so it only runs where a pointer can
-    // rest on the thumbnail: no touch taps (which focus the link on the way
-    // out) and nothing against the reduced-motion setting.
+    // Scrubbing is a dense frame swap, so hover mode needs a pointer that can
+    // rest on the thumbnail.
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       return;
     }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!motionAllowed()) {
       return;
     }
     intent.current = window.setTimeout(() => {
       intent.current = null;
       startPreview();
     }, HOVER_INTENT_MS);
+  }
+
+  function startTouchHold(e: ReactPointerEvent) {
+    if (e.pointerType === "mouse") {
+      return;
+    }
+    clearLinger();
+    clearHold();
+    heldLong.current = false;
+    swallowClick.current = false;
+    pressOrigin.current = { x: e.clientX, y: e.clientY };
+    hold.current = window.setTimeout(() => {
+      hold.current = null;
+      if (!motionAllowed()) {
+        return;
+      }
+      heldLong.current = true;
+      if ("vibrate" in navigator) {
+        navigator.vibrate(8);
+      }
+      startPreview();
+    }, HOLD_MS);
+  }
+
+  function trackTouchMove(e: ReactPointerEvent) {
+    const origin = pressOrigin.current;
+    if (!origin) {
+      return;
+    }
+    const moved = Math.hypot(e.clientX - origin.x, e.clientY - origin.y);
+    if (moved > MOVE_CANCEL_PX) {
+      // The finger is scrolling, so this is not a request to peek.
+      clearHold();
+      pressOrigin.current = null;
+    }
+  }
+
+  function endTouch() {
+    clearHold();
+    pressOrigin.current = null;
+    if (!heldLong.current) {
+      return;
+    }
+    heldLong.current = false;
+    // The press already showed the preview; it should not also open the video.
+    swallowClick.current = true;
+    clearLinger();
+    linger.current = window.setTimeout(() => {
+      linger.current = null;
+      deactivate();
+    }, LINGER_MS);
+  }
+
+  function onClick(e: ReactMouseEvent) {
+    if (!swallowClick.current) {
+      return;
+    }
+    swallowClick.current = false;
+    e.preventDefault();
+    e.stopPropagation();
   }
 
   function deactivate() {
@@ -141,6 +233,12 @@ export function SpriteThumb({
     () => () => {
       if (intent.current !== null) {
         window.clearTimeout(intent.current);
+      }
+      if (hold.current !== null) {
+        window.clearTimeout(hold.current);
+      }
+      if (linger.current !== null) {
+        window.clearTimeout(linger.current);
       }
     },
     [],
@@ -185,13 +283,33 @@ export function SpriteThumb({
 
   return (
     <div
-      className="absolute inset-0"
+      className="absolute inset-0 select-none [-webkit-touch-callout:none]"
       onPointerEnter={(e) => {
         if (e.pointerType !== "touch") {
+          // A mouse arriving means any pending touch click is over.
+          swallowClick.current = false;
           activate();
         }
       }}
-      onPointerLeave={deactivate}
+      onPointerLeave={(e) => {
+        // Touch browsers fire a leave right after release; the press preview
+        // needs to survive that so the frames are visible past the finger.
+        if (e.pointerType !== "touch") {
+          deactivate();
+        }
+      }}
+      onPointerDown={startTouchHold}
+      onPointerMove={trackTouchMove}
+      onPointerUp={endTouch}
+      onPointerCancel={endTouch}
+      onContextMenu={(e) => {
+        // A long press is the preview gesture here, so it must not also raise
+        // the browser's "open in new tab" menu.
+        if (pressOrigin.current || heldLong.current) {
+          e.preventDefault();
+        }
+      }}
+      onClick={onClick}
       onFocus={(e) => {
         // Keyboard focus only: a tap focuses the link too, and that should not
         // pull down a sprite sheet on the way to the watch page.
