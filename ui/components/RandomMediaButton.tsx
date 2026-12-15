@@ -73,9 +73,10 @@ export function RandomMediaButton({
           type="button"
           disabled={isDisabled}
           onClick={() => void pickRandom()}
-          className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
+          className="inline-flex h-9 items-center gap-1.5 rounded-control px-2.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
         >
-          {loading ? "Picking…" : "Play random"}
+          <ShuffleIcon className="h-4 w-4" />
+          <span>{loading ? "Picking…" : "Play random"}</span>
         </button>
       ) : (
         <button
@@ -94,11 +95,11 @@ export function RandomMediaButton({
   );
 }
 
-function ShuffleIcon() {
+function ShuffleIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-5 w-5"
+      className={className}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"

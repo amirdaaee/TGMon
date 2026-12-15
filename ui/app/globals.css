@@ -66,6 +66,16 @@ body {
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
+.player-shell {
+  --video-bg: var(--overlay);
+  --video-brand: var(--accent);
+  --video-controls-color: var(--overlay-fg);
+  --video-focus-ring-color: var(--focus);
+  --video-border: 0;
+  --video-border-radius: 2px;
+  --video-font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

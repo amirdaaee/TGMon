@@ -2,11 +2,19 @@
 
 import { ApiError, deleteMedia, readMedia } from "@/lib/api";
 import { downloadUrl } from "@/lib/config";
-import { asId, formatDuration, mediaTitle } from "@/lib/format";
+import {
+  asId,
+  formatDate,
+  formatDuration,
+  formatFileSize,
+  mediaTitle,
+} from "@/lib/format";
 import type { MediaReadRes } from "@/lib/types";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { MediaFavorite } from "./MediaFavorite";
 import { MediaLike } from "./MediaLike";
 import { MediaRating } from "./MediaRating";
 import { RandomMediaButton } from "./RandomMediaButton";
@@ -44,6 +52,8 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
   );
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,7 +90,13 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, reloadKey]);
+
+  function retryLoad() {
+    setLoading(true);
+    setError(null);
+    setReloadKey((k) => k + 1);
+  }
 
   const prevId = data?.pervID ?? null;
   const nextId = data?.nextID ?? null;
@@ -98,13 +114,6 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
   }, [nextId, fromQs, router]);
 
   const handleDelete = useCallback(async () => {
-    if (
-      !window.confirm(
-        "Delete this video? This cannot be undone.",
-      )
-    ) {
-      return;
-    }
     setDeleting(true);
     setActionError(null);
     try {
@@ -116,9 +125,10 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
           ? err.message
           : err instanceof Error
             ? err.message
-            : "Could not delete video",
+            : "Could not delete video. Try again.",
       );
       setDeleting(false);
+      setConfirmOpen(false);
     }
   }, [id, router, backHref]);
 
@@ -144,22 +154,46 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
     const notFound = error && (error.status === 400 || error.status === 404);
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-16 sm:px-6">
-        <h1 className="text-lg font-semibold">
-          {notFound ? "Video not found" : "Could not load video"}
-        </h1>
-        <p className="mt-2 text-sm text-muted">{error?.message}</p>
-        <Link
-          href="/"
-          className="mt-6 inline-block text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-        >
-          Back to library
-        </Link>
+        <div className="max-w-xl">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            {notFound ? "Video not found" : "Could not load video"}
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            {notFound
+              ? "This video may have been deleted, or the link is no longer valid."
+              : (error?.message ??
+                "Something went wrong while loading this video.")}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            {!notFound ? (
+              <button
+                type="button"
+                onClick={retryLoad}
+                className="inline-flex h-9 items-center rounded-control border border-border bg-surface px-3 text-sm text-foreground outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                Try again
+              </button>
+            ) : null}
+            <Link
+              href="/"
+              className="inline-flex h-9 items-center text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              Back to library
+            </Link>
+          </div>
+        </div>
       </main>
     );
   }
 
   const title = mediaTitle(data.Media);
   const duration = data.Media.Meta?.Duration ?? 0;
+  const fileSize = formatFileSize(data.Media.Meta?.FileSize ?? 0);
+  const mimeType = data.Media.Meta?.MimeType ?? "";
+  const formatLabel = mimeType.startsWith("video/")
+    ? mimeType.slice("video/".length).toUpperCase()
+    : mimeType;
+  const added = formatDate(data.Media.CreatedAt ?? data.Meta?.CreatedAt);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
@@ -180,25 +214,54 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
             onPrev={goPrev}
             onNext={goNext}
           />
-          <div className="mt-4 flex min-w-0 items-baseline justify-between gap-2">
-            <h1
-              className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight"
-              title={title}
-            >
+          <div className="mt-4">
+            <h1 className="text-xl font-semibold leading-snug tracking-tight sm:text-2xl">
               {title}
             </h1>
-            {duration > 0 ? (
-              <p className="shrink-0 text-sm tabular-nums text-muted">
-                {formatDuration(duration)}
-              </p>
-            ) : null}
+            <dl className="mt-2.5 flex flex-wrap items-baseline gap-x-5 gap-y-1.5 text-sm">
+              {duration > 0 ? (
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="text-muted">Duration</dt>
+                  <dd className="tabular-nums text-foreground">
+                    {formatDuration(duration)}
+                  </dd>
+                </div>
+              ) : null}
+              {fileSize ? (
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="text-muted">Size</dt>
+                  <dd className="tabular-nums text-foreground">{fileSize}</dd>
+                </div>
+              ) : null}
+              {formatLabel ? (
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="text-muted">Format</dt>
+                  <dd className="text-foreground">{formatLabel}</dd>
+                </div>
+              ) : null}
+              {added ? (
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="text-muted">Added</dt>
+                  <dd className="text-foreground">{added}</dd>
+                </div>
+              ) : null}
+            </dl>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-4">
-            <MediaRating mediaId={data.Media.ID} score={data.Meta?.Score ?? 0} />
-            <MediaLike mediaId={data.Media.ID} likes={data.Meta?.Likes ?? 0} />
-            <div className="ml-auto flex items-center gap-1">
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <MediaRating
+                mediaId={data.Media.ID}
+                score={data.Meta?.Score ?? 0}
+              />
+              <MediaFavorite
+                mediaId={data.Media.ID}
+                favorite={Boolean(data.Meta?.IsFavorite)}
+              />
+              <MediaLike mediaId={data.Media.ID} likes={data.Meta?.Likes ?? 0} />
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-1">
               <RandomMediaButton
-                variant="icon"
+                variant="label"
                 fromQs={fromQs}
                 currentId={id}
                 onError={(msg) => setActionError(msg || null)}
@@ -206,26 +269,31 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
               <a
                 href={downloadUrl(data.Media.ID)}
                 download
-                aria-label="Download video"
-                title="Download"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors"
+                title="Download video"
+                className="inline-flex h-9 items-center gap-1.5 rounded-control px-2.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors"
               >
                 <DownloadIcon />
+                <span>Download</span>
               </a>
               <button
                 type="button"
                 disabled={deleting}
-                onClick={() => void handleDelete()}
-                aria-label="Delete video"
-                title="Delete"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted outline-none hover:text-danger focus-visible:text-danger focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60 motion-safe:transition-colors"
+                onClick={() => {
+                  setActionError(null);
+                  setConfirmOpen(true);
+                }}
+                title="Delete video"
+                className="inline-flex h-9 items-center gap-1.5 rounded-control px-2.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-danger focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60 motion-safe:transition-colors"
               >
                 <TrashIcon />
+                <span>Delete</span>
               </button>
             </div>
           </div>
           {actionError ? (
-            <p className="mt-2 text-sm text-danger">{actionError}</p>
+            <p className="mt-2 text-sm text-danger" role="alert">
+              {actionError}
+            </p>
           ) : null}
         </div>
         <WatchPlaylist
@@ -235,6 +303,18 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
           className="mt-8 lg:mt-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
         />
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete this video?"
+        description={`This permanently deletes "${title}" and cannot be undone.`}
+        confirmLabel="Delete video"
+        pendingLabel="Deleting…"
+        pending={deleting}
+        danger
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </main>
   );
 }

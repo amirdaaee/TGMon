@@ -10,37 +10,75 @@ type Props = {
 
 export function MediaLike({ mediaId, likes: initialLikes }: Props) {
   const [likes, setLikes] = useState(initialLikes);
+  const [liked, setLiked] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const storageKey = `tgmon:liked:${mediaId}`;
 
   useEffect(() => {
     setLikes(initialLikes);
-  }, [initialLikes, mediaId]);
+    setError("");
+    try {
+      setLiked(window.localStorage.getItem(storageKey) === "1");
+    } catch {
+      setLiked(false);
+    }
+  }, [initialLikes, mediaId, storageKey]);
 
-  const like = useCallback(() => {
-    const prev = likes;
-    const next = likes + 1;
+  const toggleLike = useCallback(() => {
+    const prevLikes = likes;
+    const prevLiked = liked;
+    const nextLiked = !prevLiked;
+    const next = Math.max(0, likes + (nextLiked ? 1 : -1));
+    setLiked(nextLiked);
     setLikes(next);
     setSaving(true);
+    setError("");
     void patchMediaMeta(mediaId, { Likes: next })
+      .then(() => {
+        try {
+          if (nextLiked) {
+            window.localStorage.setItem(storageKey, "1");
+          } else {
+            window.localStorage.removeItem(storageKey);
+          }
+        } catch {
+          // Storage is optional; the like is already saved on the server.
+        }
+      })
       .catch(() => {
-        setLikes(prev);
+        setLiked(prevLiked);
+        setLikes(prevLikes);
+        setError("Could not save like. Try again.");
       })
       .finally(() => {
         setSaving(false);
       });
-  }, [mediaId, likes]);
+  }, [mediaId, likes, liked, storageKey]);
 
   return (
-    <button
-      type="button"
-      disabled={saving}
-      onClick={like}
-      aria-label="Like this video"
-      className="inline-flex items-center gap-1.5 rounded-control text-muted outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 motion-safe:transition-colors"
-    >
-      <HeartIcon filled={likes > 0} />
-      <span className="text-xs tabular-nums">{likes}</span>
-    </button>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={saving}
+        onClick={toggleLike}
+        aria-pressed={liked}
+        aria-label={liked ? "Remove like" : "Like this video"}
+        title={liked ? "Remove like" : "Like this video"}
+        className={`inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 motion-safe:transition-colors ${
+          liked ? "text-accent" : "text-muted hover:text-foreground"
+        }`}
+      >
+        <HeartIcon filled={liked} />
+        <span>{liked ? "Liked" : "Like"}</span>
+        <span className="tabular-nums">{likes}</span>
+      </button>
+      {error ? (
+        <span role="alert" className="text-xs text-danger">
+          {error}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

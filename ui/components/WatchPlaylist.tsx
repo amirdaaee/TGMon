@@ -62,7 +62,7 @@ export function WatchPlaylist({
     { Media: current.Media, Meta: current.Meta },
   ]);
   const [loading, setLoading] = useState(true);
-  const listRef = useRef<HTMLDivElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const currentRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -94,18 +94,41 @@ export function WatchPlaylist({
     if (loading) {
       return;
     }
-    currentRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: "smooth",
+    const container = asideRef.current;
+    const item = currentRef.current;
+    if (!container || !item) {
+      return;
+    }
+    if (container.scrollHeight <= container.clientHeight) {
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    if (
+      itemRect.top >= containerRect.top &&
+      itemRect.bottom <= containerRect.bottom
+    ) {
+      return;
+    }
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const target =
+      container.scrollTop +
+      (itemRect.top - containerRect.top) -
+      (container.clientHeight - itemRect.height) / 2;
+    container.scrollTo({
+      top: Math.max(0, target),
+      behavior: reduceMotion ? "auto" : "smooth",
     });
   }, [loading, currentId, items]);
 
   const onlyCurrent = items.length <= 1;
 
   return (
-    <aside className={className} aria-label="Nearby videos">
+    <aside ref={asideRef} className={className} aria-label="Nearby videos">
       <h2 className="mb-3 text-sm font-medium text-foreground">Nearby</h2>
-      <div ref={listRef} className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         {loading && onlyCurrent ? (
           <>
             <PlaylistSkeleton />

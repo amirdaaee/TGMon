@@ -157,7 +157,7 @@ export function VideoPlayer({
   }, [nextId, prevId, onNext, onPrev]);
 
   return (
-    <div className="overflow-hidden rounded-thumb bg-overlay ring-focus focus-within:ring-2">
+    <div className="player-shell overflow-hidden rounded-thumb bg-overlay ring-focus focus-within:ring-2">
       <MediaPlayer
         ref={playerRef}
         src={src}

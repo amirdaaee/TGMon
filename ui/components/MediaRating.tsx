@@ -12,9 +12,11 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
   const [score, setScore] = useState(initialScore);
   const [hover, setHover] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setScore(initialScore);
+    setError("");
   }, [initialScore, mediaId]);
 
   const display = hover ?? score;
@@ -22,11 +24,17 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
   const rate = useCallback(
     (value: number) => {
       const prev = score;
-      setScore(value);
+      const next = value === prev ? 0 : value;
+      if (next === prev) {
+        return;
+      }
+      setScore(next);
       setSaving(true);
-      void patchMediaMeta(mediaId, { Score: value })
+      setError("");
+      void patchMediaMeta(mediaId, { Score: next })
         .catch(() => {
           setScore(prev);
+          setError("Could not save rating. Try again.");
         })
         .finally(() => {
           setSaving(false);
@@ -36,7 +44,7 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
   );
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <div
         role="group"
         aria-label="Rating"
@@ -45,6 +53,7 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
       >
         {[1, 2, 3, 4, 5].map((value) => {
           const filled = display >= value;
+          const clearing = score === value;
           return (
             <button
               key={value}
@@ -52,9 +61,18 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
               disabled={saving}
               onClick={() => rate(value)}
               onMouseEnter={() => setHover(value)}
-              aria-label={`Rate ${value} out of 5`}
+              aria-label={
+                clearing
+                  ? `Clear rating (currently ${value} out of 5)`
+                  : `Rate ${value} out of 5`
+              }
               aria-pressed={score >= value}
-              className={`rounded-control p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 motion-safe:transition-colors ${
+              title={
+                clearing
+                  ? "Click again to clear rating"
+                  : `Rate ${value} out of 5`
+              }
+              className={`flex h-8 w-8 items-center justify-center rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 motion-safe:transition-colors ${
                 filled
                   ? "text-accent"
                   : "text-border hover:text-accent focus-visible:text-accent"
@@ -66,12 +84,25 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
         })}
       </div>
       {score > 0 ? (
-        <span className="text-xs tabular-nums text-muted">
-          {score}/5
-        </span>
+        <>
+          <span className="text-xs tabular-nums text-muted">{score}/5</span>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => rate(score)}
+            className="rounded-control px-1.5 py-0.5 text-xs text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
+          >
+            Clear
+          </button>
+        </>
       ) : (
         <span className="text-xs text-muted">Rate this video</span>
       )}
+      {error ? (
+        <span role="alert" className="text-xs text-danger">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }

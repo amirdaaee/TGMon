@@ -130,7 +130,7 @@ export function MediaCard({
             </h2>
             {isFavorite ? (
               <span className="shrink-0 text-accent" title="Favorite">
-                <HeartIcon filled />
+                <BookmarkIcon />
                 <span className="sr-only">Favorite</span>
               </span>
             ) : null}
@@ -210,6 +210,14 @@ function StarIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-3 w-3 fill-current" aria-hidden>
       <path d="m12 2.5 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.4 6.6 19.3l1-6.1-4.4-4.3 6.1-.9L12 2.5Z" />
+    </svg>
+  );
+}
+
+function BookmarkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden>
+      <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.5L6 21V4.5Z" />
     </svg>
   );
 }
