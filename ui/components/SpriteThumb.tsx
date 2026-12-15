@@ -54,10 +54,8 @@ function loadSheet(
   return pending;
 }
 
-/** Whole sheet visited in roughly this long while hovering a thumbnail. */
-const SWEEP_MS = 7000;
-const MIN_STEP_MS = 120;
-const MAX_STEP_MS = 1000;
+/** Time each sprite frame is held while previewing. */
+const FRAME_MS = 1000;
 /** Ignore drive-by pointer movement across a grid of thumbnails. */
 const HOVER_INTENT_MS = 140;
 /** How long a finger must rest on a thumbnail before it previews. */
@@ -248,13 +246,9 @@ export function SpriteThumb({
     if (!active || !sheet || sheet.cues.length < 2) {
       return;
     }
-    const step = Math.min(
-      MAX_STEP_MS,
-      Math.max(MIN_STEP_MS, SWEEP_MS / sheet.cues.length),
-    );
     const id = window.setInterval(() => {
       setIndex((current) => (current + 1) % sheet.cues.length);
-    }, step);
+    }, FRAME_MS);
     return () => window.clearInterval(id);
   }, [active, sheet]);
 
@@ -278,8 +272,6 @@ export function SpriteThumb({
       }%`,
     };
   }, [sheet, frame]);
-
-  const readout = frame ? formatDuration(frame.start) : null;
 
   return (
     <div
@@ -337,7 +329,7 @@ export function SpriteThumb({
           style={style}
         />
       ) : null}
-      {duration > 0 || readout ? (
+      {duration > 0 ? (
         <span
           className={`absolute rounded-thumb bg-overlay/80 tabular-nums text-overlay-fg ${
             compact
@@ -345,7 +337,7 @@ export function SpriteThumb({
               : "right-2 bottom-2 px-1.5 py-0.5 text-[11px]"
           }`}
         >
-          {readout ?? formatDuration(duration)}
+          {formatDuration(duration)}
         </span>
       ) : null}
     </div>
