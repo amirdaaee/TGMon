@@ -1,23 +1,6 @@
 @import "tailwindcss";
 
 :root {
-  --background: #e7e9e5;
-  --foreground: #15191b;
-  --surface: #f5f6f3;
-  --surface-hover: #dde1db;
-  --border: #c8cdc6;
-  --muted: #646c6e;
-  --accent: #2446e8;
-  --accent-fg: #f7f8f5;
-  --danger: #d8412f;
-  --focus: #2446e8;
-  --overlay: #0c1012;
-  --overlay-fg: #f5f6f3;
-  --skeleton: #d6dad4;
-  --thumb: #d9ddd7;
-}
-
-.theme-screen {
   --background: #0c1012;
   --foreground: #ece7dc;
   --surface: #141a1d;
@@ -57,7 +40,8 @@
 }
 
 html {
-  color-scheme: light;
+  color-scheme: dark;
+  background-color: var(--background);
 }
 
 body {

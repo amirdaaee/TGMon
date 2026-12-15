@@ -31,14 +31,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [status, isLogin, pathname, router]);
 
-  const screening = pathname.startsWith("/watch/");
-  const boot = screening ? (
-    <div className="theme-screen flex min-h-full flex-1 flex-col bg-background">
-      <BootScreen />
-    </div>
-  ) : (
-    <BootScreen />
-  );
+  const boot = <BootScreen />;
 
   // Render the login page during the initial "loading" status so SSR HTML matches hydration.
   if (isLogin) {
@@ -57,11 +50,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div
-      className={`flex min-h-full flex-col bg-background ${
-        screening ? "theme-screen" : ""
-      }`}
-    >
+    <div className="flex min-h-full flex-col bg-background">
       <Header />
       <div className="flex flex-1 flex-col">{children}</div>
     </div>
