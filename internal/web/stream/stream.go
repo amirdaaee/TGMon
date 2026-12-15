@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"runtime"
 	"strconv"
 
 	ftypes "github.com/amirdaaee/TGMon/internal/facade/types"
@@ -63,7 +62,6 @@ func (s *Streamhandler) Stream(g *gin.Context) {
 		g.Error(wtypes.NewHttpError(err, http.StatusInternalServerError)) //nolint:golint,errcheck
 		return
 	}
-	defer runtime.GC()
 	defer streamer.Close()
 	delete(headers, "Content-Length")
 	delete(headers, "Content-Type")
