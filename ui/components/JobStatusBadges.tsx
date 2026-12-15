@@ -7,7 +7,7 @@ export function JobStatusBadges({ jobs }: { jobs: JobTypeEnum[] }) {
 
   return (
     <span
-      className="pointer-events-none absolute left-2 bottom-2 inline-flex items-center rounded bg-black/75 px-1 py-0.5 text-zinc-100"
+      className="pointer-events-none absolute left-2 bottom-2 inline-flex items-center rounded-thumb bg-overlay/80 px-1 py-0.5 text-overlay-fg"
       title="Processing"
       aria-label="Processing"
     >

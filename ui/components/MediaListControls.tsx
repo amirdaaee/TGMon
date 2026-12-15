@@ -4,7 +4,7 @@ import type { MediaListParams } from "@/lib/api";
 import { MEDIA_SORT_OPTIONS } from "@/lib/mediaListQuery";
 
 const selectClass =
-  "rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "rounded-control border border-border bg-surface px-2 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 type Props = {
   params: MediaListParams;

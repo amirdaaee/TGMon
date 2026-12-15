@@ -157,7 +157,7 @@ export function VideoPlayer({
   }, [nextId, prevId, onNext, onPrev]);
 
   return (
-    <div className="overflow-hidden rounded-xl bg-black ring-accent focus-within:ring-2">
+    <div className="overflow-hidden rounded-thumb bg-overlay ring-focus focus-within:ring-2">
       <MediaPlayer
         ref={playerRef}
         src={src}
@@ -166,7 +166,7 @@ export function VideoPlayer({
         crossOrigin
         playsInline
         fullscreenOrientation="landscape"
-        className="aspect-video w-full bg-black"
+        className="aspect-video w-full bg-overlay"
         onLoadedMetadata={() => {
           const player = playerRef.current;
           if (!player) {
@@ -301,7 +301,7 @@ function NavBtn({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="vds-button flex h-9 w-9 items-center justify-center rounded-md text-white hover:bg-white/10 disabled:opacity-30"
+      className="vds-button flex h-9 w-9 items-center justify-center rounded-control text-overlay-fg hover:bg-overlay-fg/10 disabled:opacity-30"
     >
       {children}
     </button>

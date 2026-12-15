@@ -104,7 +104,7 @@ export function WatchPlaylist({
 
   return (
     <aside className={className} aria-label="Nearby videos">
-      <h2 className="mb-3 text-sm font-medium text-zinc-300">Nearby</h2>
+      <h2 className="mb-3 text-sm font-medium text-foreground">Nearby</h2>
       <div ref={listRef} className="flex flex-col gap-1.5">
         {loading && onlyCurrent ? (
           <>
@@ -126,13 +126,13 @@ export function WatchPlaylist({
               ref={isCurrent ? currentRef : undefined}
               href={`/watch/${encodeURIComponent(id)}${fromQs}`}
               aria-current={isCurrent ? "true" : undefined}
-              className={`flex gap-2.5 rounded-lg p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors ${
+              className={`flex gap-2.5 rounded-control p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors ${
                 isCurrent
                   ? "bg-accent/15 ring-1 ring-accent"
                   : "hover:bg-surface-hover"
               }`}
             >
-              <div className="relative w-28 shrink-0 overflow-hidden rounded-md bg-zinc-900 aspect-video">
+              <div className="relative w-28 shrink-0 overflow-hidden rounded-thumb bg-thumb aspect-video">
                 {thumb ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -148,7 +148,7 @@ export function WatchPlaylist({
                   />
                 )}
                 {duration > 0 ? (
-                  <span className="absolute right-1 bottom-1 rounded bg-black/75 px-1 py-0.5 font-mono text-[10px] text-zinc-100">
+                  <span className="absolute right-1 bottom-1 rounded-thumb bg-overlay/80 px-1 py-0.5 text-[10px] tabular-nums text-overlay-fg">
                     {formatDuration(duration)}
                   </span>
                 ) : null}
@@ -156,7 +156,7 @@ export function WatchPlaylist({
               <div className="min-w-0 flex-1 py-0.5">
                 <p
                   className={`line-clamp-2 text-sm leading-snug ${
-                    isCurrent ? "font-medium text-accent" : "text-zinc-100"
+                    isCurrent ? "font-medium text-accent" : "text-foreground"
                   }`}
                   title={title}
                 >
@@ -167,13 +167,13 @@ export function WatchPlaylist({
                     {score > 0 ? (
                       <span className="inline-flex items-center gap-0.5 text-accent">
                         <StarIcon />
-                        <span className="font-mono tabular-nums">{score}</span>
+                        <span className="tabular-nums">{score}</span>
                       </span>
                     ) : null}
                     {likes > 0 ? (
                       <span className="inline-flex items-center gap-0.5">
                         <HeartIcon />
-                        <span className="font-mono tabular-nums">{likes}</span>
+                        <span className="tabular-nums">{likes}</span>
                       </span>
                     ) : null}
                   </div>
@@ -192,11 +192,11 @@ export function WatchPlaylist({
 
 function PlaylistSkeleton() {
   return (
-    <div className="flex gap-2.5 rounded-lg p-1.5">
-      <div className="aspect-video w-28 shrink-0 animate-pulse rounded-md bg-zinc-800" />
+    <div className="flex gap-2.5 rounded-control p-1.5">
+      <div className="aspect-video w-28 shrink-0 animate-pulse rounded-thumb bg-skeleton" />
       <div className="flex-1 space-y-2 py-1">
-        <div className="h-3 w-4/5 animate-pulse rounded bg-zinc-800" />
-        <div className="h-3 w-2/5 animate-pulse rounded bg-zinc-800" />
+        <div className="h-3 w-4/5 animate-pulse rounded-thumb bg-skeleton" />
+        <div className="h-3 w-2/5 animate-pulse rounded-thumb bg-skeleton" />
       </div>
     </div>
   );

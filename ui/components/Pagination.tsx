@@ -76,7 +76,7 @@ function PageBtn({
       aria-current={current ? "page" : undefined}
       disabled={disabled}
       onClick={onClick}
-      className={`min-w-9 rounded-md px-2.5 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`min-w-9 rounded-control px-2.5 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40 ${
         current
           ? "bg-accent font-medium text-accent-fg"
           : "text-muted hover:bg-surface-hover hover:text-foreground"

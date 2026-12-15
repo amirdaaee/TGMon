@@ -42,7 +42,7 @@ export function MediaCard({
 
   return (
     <article
-      className={`group relative overflow-hidden rounded-xl bg-surface outline-none motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-0.5 ${
+      className={`group relative overflow-hidden rounded-thumb bg-surface outline-none motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-0.5 ${
         selected ? "ring-2 ring-accent" : ""
       }`}
     >
@@ -55,10 +55,10 @@ export function MediaCard({
           e.stopPropagation();
           onToggleSelect(id);
         }}
-        className={`absolute top-2 left-2 z-20 flex h-7 w-7 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+        className={`absolute top-2 left-2 z-20 flex h-7 w-7 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus ${
           selected
             ? "bg-accent text-accent-fg opacity-100"
-            : `bg-black/75 text-white ${overlayReveal}`
+            : `bg-overlay/80 text-overlay-fg ${overlayReveal}`
         }`}
       >
         <CheckIcon />
@@ -68,7 +68,7 @@ export function MediaCard({
         download
         aria-label="Download video"
         title="Download"
-        className={`absolute top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white outline-none focus-visible:ring-2 focus-visible:ring-accent ${overlayReveal} ${
+        className={`absolute top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-overlay/80 text-overlay-fg outline-none focus-visible:ring-2 focus-visible:ring-focus ${overlayReveal} ${
           isFavorite ? "right-11" : "right-2"
         }`}
       >
@@ -80,9 +80,9 @@ export function MediaCard({
             ? `/watch/${encodeURIComponent(id)}?from=${encodeURIComponent(fromQs)}`
             : `/watch/${encodeURIComponent(id)}`
         }
-        className="block outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
+        className="block outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
       >
-        <div className="relative aspect-video overflow-hidden bg-zinc-900">
+        <div className="relative aspect-video overflow-hidden bg-thumb">
           {thumb ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -94,14 +94,14 @@ export function MediaCard({
           ) : (
             <PlaceholderThumb duration={duration} className="h-full w-full" />
           )}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 motion-safe:transition-colors group-hover:bg-black/35">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white opacity-0 group-hover:opacity-100 motion-safe:transition-opacity">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-overlay/0 motion-safe:transition-colors group-hover:bg-overlay/35">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-overlay/75 text-overlay-fg opacity-0 group-hover:opacity-100 motion-safe:transition-opacity">
               <PlayIcon />
             </span>
           </div>
           {isFavorite ? (
             <span
-              className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-accent"
+              className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-overlay/80 text-accent"
               title="Favorite"
               aria-label="Favorite"
             >
@@ -110,12 +110,12 @@ export function MediaCard({
           ) : null}
           <JobStatusBadges jobs={pendingJobs} />
           {duration > 0 ? (
-            <span className="absolute right-2 bottom-2 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-zinc-100">
+            <span className="absolute right-2 bottom-2 rounded-thumb bg-overlay/80 px-1.5 py-0.5 text-[11px] tabular-nums text-overlay-fg">
               {formatDuration(duration)}
             </span>
           ) : null}
           {resumable ? (
-            <div className="absolute inset-x-0 bottom-0 h-1 bg-zinc-800">
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-overlay/60">
               <div
                 className="h-full bg-accent"
                 style={{ width: `${progress * 100}%` }}
@@ -125,7 +125,7 @@ export function MediaCard({
         </div>
         <div className="px-3 py-2.5">
           <h2
-            className="truncate text-sm font-medium text-zinc-100"
+            className="truncate text-sm font-medium text-foreground"
             title={title}
           >
             {title}
@@ -137,13 +137,13 @@ export function MediaCard({
                 {score > 0 ? (
                   <span className="inline-flex items-center gap-0.5 text-accent">
                     <StarIcon />
-                    <span className="font-mono tabular-nums">{score}</span>
+                    <span className="tabular-nums">{score}</span>
                   </span>
                 ) : null}
                 {likes > 0 ? (
                   <span className="inline-flex items-center gap-0.5">
                     <HeartIcon filled />
-                    <span className="font-mono tabular-nums">{likes}</span>
+                    <span className="tabular-nums">{likes}</span>
                   </span>
                 ) : null}
               </span>

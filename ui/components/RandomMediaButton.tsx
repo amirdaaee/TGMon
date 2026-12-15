@@ -73,7 +73,7 @@ export function RandomMediaButton({
           type="button"
           disabled={isDisabled}
           onClick={() => void pickRandom()}
-          className="rounded-md px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+          className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
         >
           {loading ? "Picking…" : "Random"}
         </button>
@@ -84,7 +84,7 @@ export function RandomMediaButton({
           onClick={() => void pickRandom()}
           aria-label="Watch random video"
           title="Random"
-          className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-500 outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 motion-safe:transition-colors"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 motion-safe:transition-colors"
         >
           <ShuffleIcon />
         </button>

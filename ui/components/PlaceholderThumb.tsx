@@ -9,14 +9,14 @@ export function PlaceholderThumb({
 }) {
   return (
     <div
-      className={`flex items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-950 ${className}`}
+      className={`flex items-center justify-center bg-thumb ${className}`}
     >
       {duration && duration > 0 ? (
-        <span className="font-mono text-sm text-zinc-400">
+        <span className="text-sm tabular-nums text-muted">
           {formatDuration(duration)}
         </span>
       ) : (
-        <span className="text-2xl text-zinc-600" aria-hidden>
+        <span className="text-2xl text-muted" aria-hidden>
           ▶
         </span>
       )}

@@ -36,10 +36,10 @@ export function MediaLike({ mediaId, likes: initialLikes }: Props) {
       disabled={saving}
       onClick={like}
       aria-label="Like this video"
-      className="inline-flex items-center gap-1.5 rounded text-zinc-500 outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 motion-safe:transition-colors"
+      className="inline-flex items-center gap-1.5 rounded-control text-muted outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 motion-safe:transition-colors"
     >
       <HeartIcon filled={likes > 0} />
-      <span className="font-mono text-xs tabular-nums">{likes}</span>
+      <span className="text-xs tabular-nums">{likes}</span>
     </button>
   );
 }

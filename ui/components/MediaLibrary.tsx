@@ -311,19 +311,19 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
           <button
             type="button"
             onClick={toggleSelectAllPage}
-            className="rounded-md px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent"
+            className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
           >
             {allPageSelected ? "Deselect page" : "Select page"}
           </button>
           {selectedCount > 0 ? (
             <>
-              <span className="font-mono text-sm tabular-nums text-muted">
+              <span className="text-sm tabular-nums text-muted">
                 {selectedCount} selected
               </span>
               <button
                 type="button"
                 onClick={clearSelection}
-                className="rounded-md px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent"
+                className="rounded-control px-2.5 py-1.5 text-sm text-muted outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
               >
                 Clear
               </button>
@@ -331,7 +331,7 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
                 type="button"
                 disabled={deleting}
                 onClick={() => void deleteSelected()}
-                className="rounded-md bg-danger/15 px-2.5 py-1.5 text-sm text-danger outline-none hover:bg-danger/25 focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60"
+                className="rounded-control bg-danger/15 px-2.5 py-1.5 text-sm text-danger outline-none hover:bg-danger/25 focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60"
               >
                 {deleting ? "Deleting…" : "Delete selected"}
               </button>
@@ -347,18 +347,18 @@ function MediaLibraryPage({ listParams }: { listParams: MediaListParams }) {
       {loading ? (
         <MediaGridSkeleton />
       ) : error ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-6">
+        <div className="flex flex-col items-start gap-3 rounded-dialog border border-border bg-surface p-6">
           <p className="text-sm text-danger">{error}</p>
           <button
             type="button"
             onClick={retry}
-            className="rounded-md bg-surface-hover px-3 py-1.5 text-sm hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-control bg-surface-hover px-3 py-1.5 text-sm hover:bg-border focus-visible:outline-2 focus-visible:outline-focus"
           >
             Retry
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted">
+        <div className="rounded-dialog border border-dashed border-border p-12 text-center text-sm text-muted">
           {filtersActive ? "No videos match." : "No videos yet."}
         </div>
       ) : (
@@ -389,11 +389,11 @@ export function MediaGridSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
       {Array.from({ length: PAGE_SIZE }, (_, i) => (
-        <div key={i} className="overflow-hidden rounded-xl bg-surface">
-          <div className="aspect-video animate-pulse bg-zinc-800" />
+        <div key={i} className="overflow-hidden rounded-thumb bg-surface">
+          <div className="aspect-video animate-pulse bg-skeleton" />
           <div className="space-y-2 px-3 py-3">
-            <div className="h-3 w-4/5 animate-pulse rounded bg-zinc-800" />
-            <div className="h-3 w-2/5 animate-pulse rounded bg-zinc-800" />
+            <div className="h-3 w-4/5 animate-pulse rounded-thumb bg-skeleton" />
+            <div className="h-3 w-2/5 animate-pulse rounded-thumb bg-skeleton" />
           </div>
         </div>
       ))}

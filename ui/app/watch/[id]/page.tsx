@@ -6,7 +6,7 @@ export default function WatchPage() {
     <Suspense
       fallback={
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
-          <div className="aspect-video animate-pulse rounded-xl bg-zinc-800" />
+          <div className="aspect-video animate-pulse rounded-thumb bg-skeleton" />
         </main>
       }
     >

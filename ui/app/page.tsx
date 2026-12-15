@@ -6,7 +6,7 @@ export default function Home() {
     <Suspense
       fallback={
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-          <div className="mb-5 h-6 w-28 animate-pulse rounded bg-zinc-800" />
+          <div className="mb-5 h-6 w-28 animate-pulse rounded-thumb bg-skeleton" />
           <MediaGridSkeleton />
         </main>
       }

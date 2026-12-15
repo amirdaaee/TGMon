@@ -54,10 +54,10 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
               onMouseEnter={() => setHover(value)}
               aria-label={`Rate ${value} out of 5`}
               aria-pressed={score >= value}
-              className={`rounded p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 motion-safe:transition-colors ${
+              className={`rounded-control p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 motion-safe:transition-colors ${
                 filled
                   ? "text-accent"
-                  : "text-zinc-600 hover:text-accent focus-visible:text-accent"
+                  : "text-border hover:text-accent focus-visible:text-accent"
               }`}
             >
               <StarIcon filled={filled} />
@@ -66,7 +66,7 @@ export function MediaRating({ mediaId, score: initialScore }: Props) {
         })}
       </div>
       {score > 0 ? (
-        <span className="font-mono text-xs tabular-nums text-muted">
+        <span className="text-xs tabular-nums text-muted">
           {score}/5
         </span>
       ) : (

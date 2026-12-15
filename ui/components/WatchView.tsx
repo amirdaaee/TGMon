@@ -127,13 +127,13 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
           <div>
-            <div className="aspect-video animate-pulse rounded-xl bg-zinc-800" />
-            <div className="mt-4 h-5 w-1/3 animate-pulse rounded bg-zinc-800" />
+            <div className="aspect-video animate-pulse rounded-thumb bg-skeleton" />
+            <div className="mt-4 h-5 w-1/3 animate-pulse rounded-thumb bg-skeleton" />
           </div>
           <div className="mt-6 hidden space-y-2 lg:mt-0 lg:block">
-            <div className="h-4 w-20 animate-pulse rounded bg-zinc-800" />
-            <div className="h-16 animate-pulse rounded-lg bg-zinc-800" />
-            <div className="h-16 animate-pulse rounded-lg bg-zinc-800" />
+            <div className="h-4 w-20 animate-pulse rounded-thumb bg-skeleton" />
+            <div className="h-16 animate-pulse rounded-control bg-skeleton" />
+            <div className="h-16 animate-pulse rounded-control bg-skeleton" />
           </div>
         </div>
       </main>
@@ -150,7 +150,7 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
         <p className="mt-2 text-sm text-muted">{error?.message}</p>
         <Link
           href="/"
-          className="mt-6 inline-block text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+          className="mt-6 inline-block text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus"
         >
           Back to library
         </Link>
@@ -165,7 +165,7 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
       <Link
         href={backHref}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
       >
         ← Library
       </Link>
@@ -188,7 +188,7 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
               {title}
             </h1>
             {duration > 0 ? (
-              <p className="shrink-0 font-mono text-sm text-muted">
+              <p className="shrink-0 text-sm tabular-nums text-muted">
                 {formatDuration(duration)}
               </p>
             ) : null}
@@ -208,7 +208,7 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
                 download
                 aria-label="Download video"
                 title="Download"
-                className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-500 outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted outline-none hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors"
               >
                 <DownloadIcon />
               </a>
@@ -218,7 +218,7 @@ function WatchInner({ id, from }: { id: string; from: string | null }) {
                 onClick={() => void handleDelete()}
                 aria-label="Delete video"
                 title="Delete"
-                className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-500 outline-none hover:text-danger focus-visible:text-danger focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60 motion-safe:transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted outline-none hover:text-danger focus-visible:text-danger focus-visible:ring-2 focus-visible:ring-danger disabled:opacity-60 motion-safe:transition-colors"
               >
                 <TrashIcon />
               </button>
